@@ -94,15 +94,31 @@ def get_market_cap_weights(tickers: list[str]) -> pd.Series:
 
 
 def get_nasdaq100_tickers() -> list[str]:
-    """Fetch current Nasdaq-100 constituents from Wikipedia."""
-    url = "https://en.wikipedia.org/wiki/Nasdaq-100"
-    resp = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=15)
+    """Nasdaq-100 members: Nasdaq's own list first, Wikipedia as backup."""
+    headers = {"User-Agent": "Mozilla/5.0", "Accept": "application/json, text/html"}
+    try:
+        resp = requests.get("https://api.nasdaq.com/api/quote/list-type/nasdaq100",
+                            headers=headers, timeout=20)
+        resp.raise_for_status()
+        rows = resp.json()["data"]["data"]["rows"]
+        tickers = sorted({r["symbol"].strip().replace(".", "-").replace("/", "-") for r in rows})
+        if 90 <= len(tickers) <= 115:
+            print(f"Nasdaq-100 list from nasdaq.com: {len(tickers)} tickers")
+            return tickers
+        print(f"nasdaq.com returned {len(tickers)} tickers; trying Wikipedia.")
+    except Exception as exc:
+        print(f"nasdaq.com list unavailable ({exc}); trying Wikipedia.")
+
+    resp = requests.get("https://en.wikipedia.org/wiki/Nasdaq-100", headers=headers, timeout=20)
     resp.raise_for_status()
+    seen = []
     for table in pd.read_html(StringIO(resp.text)):
+        seen.append((len(table), [str(c) for c in table.columns][:4]))
         for col in table.columns:
-            if str(col).strip().lower() in ("ticker", "symbol") and 90 <= len(table) <= 115:
-                tickers = table[col].astype(str).str.strip()
-                return sorted({t.replace(".", "-") for t in tickers})
+            name = str(col).lower()
+            if ("ticker" in name or "symbol" in name) and 90 <= len(table) <= 115:
+                return sorted({t.replace(".", "-") for t in table[col].astype(str).str.strip()})
+    print(f"Wikipedia tables found (rows, columns): {seen}")
     raise ValueError("Nasdaq-100 constituent table not found")
 
 
