@@ -1,103 +1,248 @@
-Auto-Update Setup Guide (Zero Coding Required)
+import json
+import os
+import re
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime, timedelta
+from io import StringIO
 
-Goal: Keep your exact same phone bookmark (https://your-site.netlify.app) and have the dashboard automatically pull fresh S&P 500, RSP, and VOO data every weekday at 4:30 PM ET.
+import numpy as np
+import pandas as pd
+import requests
+import yfinance as yf
 
-How This Works (In Plain English)
-
-Instead of you manually downloading and dragging files every day, we will set up a free GitHub account to act as a robot assistant:
-
-Every weekday at 4:30 PM ET, GitHub runs the Python script (update_market_indicators.py) automatically in the cloud.
-
-That script pulls the latest closing prices for all 500 stocks, RSP, and VOO, and saves them into a file called market_data.json.
-
-Netlify sees that fresh file, updates your existing site in about 10 seconds, and your phone bookmark stays the exact same link.
-
-Step 1: Create a Free GitHub Account & Folder (Repository)
-
-Go to github.com and sign up for a free account.
-
-Once logged in, click the + icon in the top right → New repository.
-
-Name it market-indicators.
-
-Leave it as Public (free unlimited automation minutes) and click Create repository.
-
-Step 2: Upload Your 3 Files
-
-Inside your new market-indicators repository, click Add file → Create new file (or Upload files) to add these three files:
-
-index.html
-
-Use your current market_indicators_dashboard.html file (renamed to index.html). Make sure you also add the small live-data loader snippet at the bottom of your <script> tag so it reads market_data.json automatically when opened (I can paste that updated index.html right into your editor if you'd like).
-
-update_market_indicators.py
-
-Paste the Python script from our earlier chat and name the file exactly update_market_indicators.py.
-
-.github/workflows/daily_update.yml
-
-When creating this file, type .github/workflows/daily_update.yml as the filename (GitHub will automatically create the folders). Paste this exact text inside:
-
-name: Daily Market Indicators Update
-
-on:
-  schedule:
-    # Runs at 21:30 UTC (4:30 PM EST / 5:30 PM EDT) Monday-Friday
-    - cron: '30 21 * * 1-5'
-  workflow_dispatch: # Lets you click a button to run it anytime
-
-permissions:
-  contents: write
-
-jobs:
-  update-data:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
-      - name: Install dependencies
-        run: pip install yfinance pandas numpy requests lxml
-
-      - name: Run market indicator script
-        run: python update_market_indicators.py
-
-      - name: Commit and push updated data
-        run: |
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git add market_data.json sp500_weights_cache.json
-          git diff --staged --quiet || git commit -m "Auto-update market data"
-          git push
+# ==========================================
+# CONFIGURATION
+# ==========================================
+LOOKBACK_DAYS = 540          # ~18 months downloaded so 200-DMA & 1Y charts have full history
+OUTPUT_DAYS = 260            # ~1 trading year exported to dashboard
+EMA_SPAN = 5                 # Smoothing applied to raw Longs% / Avoids%
+WEIGHTS_CACHE_FILE = "sp500_weights_cache.json"
+WEIGHTS_CACHE_TTL_DAYS = 7   # Refresh market-cap weights weekly
+OUTPUT_JSON = "market_data.json"
+DASHBOARD_HTML = "market_indicators_dashboard.html"
 
 
-Click Commit changes to save each file.
+def get_sp500_tickers() -> list[str]:
+    """Fetch current S&P 500 constituents from Wikipedia and normalize for Yahoo Finance."""
+    url = "https://en.wikipedia.org/wiki/List_of_S%26P_500_companies"
+    headers = {"User-Agent": "Mozilla/5.0"}
+    resp = requests.get(url, headers=headers, timeout=15)
+    resp.raise_for_status()
+    tables = pd.read_html(StringIO(resp.text))
+    tickers = tables[0]["Symbol"].astype(str).str.strip().tolist()
+    # Yahoo Finance uses hyphens instead of dots (e.g., BRK.B -> BRK-B)
+    return sorted(list({t.replace(".", "-") for t in tickers}))
 
-Step 3: Run It Once to Test
 
-Click the Actions tab at the top of your GitHub repository.
+def get_market_cap_weights(tickers: list[str]) -> pd.Series:
+    """Fetch and cache market caps for cap-weighted (VOO) breadth calculations."""
+    if os.path.exists(WEIGHTS_CACHE_FILE):
+        mtime = datetime.fromtimestamp(os.path.getmtime(WEIGHTS_CACHE_FILE))
+        if datetime.now() - mtime < timedelta(days=WEIGHTS_CACHE_TTL_DAYS):
+            with open(WEIGHTS_CACHE_FILE, "r", encoding="utf-8") as f:
+                cached = json.load(f)
+            s = pd.Series(cached, dtype=float)
+            if len(s) > 450:
+                print(f"Loaded {len(s)} cached market-cap weights.")
+                return s / s.sum()
 
-Click Daily Market Indicators Update on the left sidebar.
+    print("Fetching market-cap weights (cached for 7 days)...")
+    caps = {}
 
-Click Run workflow → Run workflow.
+    def fetch_cap(ticker: str):
+        try:
+            cap = yf.Ticker(ticker).fast_info.get("marketCap")
+            return ticker, float(cap) if cap and cap > 0 else np.nan
+        except Exception:
+            return ticker, np.nan
 
-Wait ~45 seconds. When the circle turns green, look back at the Code tab—you will see a brand-new market_data.json file sitting right next to index.html!
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        futures = [pool.submit(fetch_cap, t) for t in tickers]
+        for fut in as_completed(futures):
+            t, cap = fut.result()
+            if not np.isnan(cap):
+                caps[t] = cap
 
-Step 4: Connect Your Existing Netlify Site (Keep Your Same Link!)
+    with open(WEIGHTS_CACHE_FILE, "w", encoding="utf-8") as f:
+        json.dump(caps, f)
 
-This is the key step so your phone bookmark does not change:
+    s = pd.Series(caps, dtype=float)
+    print(f"Fetched market caps for {len(s)}/{len(tickers)} tickers.")
+    return s / s.sum()
 
-Log into app.netlify.com and click on your existing dashboard site.
 
-Go to Site configuration → Build & deploy → Continuous deployment → Link site to Git.
+def compute_rsi(close_df: pd.DataFrame, period: int = 14) -> pd.DataFrame:
+    """Vectorized Wilder-style RSI across all tickers."""
+    delta = close_df.diff()
+    gain = delta.clip(lower=0)
+    loss = -delta.clip(upper=0)
+    avg_gain = gain.ewm(alpha=1 / period, min_periods=period, adjust=False).mean()
+    avg_loss = loss.ewm(alpha=1 / period, min_periods=period, adjust=False).mean()
+    rs = avg_gain / avg_loss.replace(0, np.nan)
+    return 100 - (100 / (1 + rs))
 
-Choose GitHub, authorize it, and pick your market-indicators repository.
 
-Leave the build settings blank (publish directory: . or empty) and click Deploy.
+def compute_cti_series(price: pd.Series, net_sentiment: pd.Series) -> pd.Series:
+    """
+    Composite Trend Indicator (-5 to +5) built from 5 independent pillars:
+      1. Price vs 50-DMA (+1 / -1)
+      2. Price vs 200-DMA (+1 / -1)
+      3. 50-DMA Slope over 10 trading days (+1 / -1)
+      4. 14-day RSI Momentum (>55 = +1, <45 = -1, else 0)
+      5. Breadth Regime (Net Sentiment > +5 = +1, < -5 = -1, else 0)
+    """
+    sma50 = price.rolling(50).mean()
+    sma200 = price.rolling(200).mean()
+    rsi = compute_rsi(price.to_frame("p"))["p"]
 
-Done! From now on, every weekday after the closing bell, GitHub generates fresh market_data.json, Netlify updates your exact existing URL, and your phone bookmark opens to the latest live numbers automatically.
+    p1 = np.where(price > sma50, 1, -1)
+    p2 = np.where(price > sma200, 1, -1)
+    p3 = np.where(sma50 > sma50.shift(10), 1, -1)
+    p4 = np.where(rsi > 55, 1, np.where(rsi < 45, -1, 0))
+    p5 = np.where(net_sentiment > 5, 1, np.where(net_sentiment < -5, -1, 0))
+
+    cti = pd.Series(p1 + p2 + p3 + p4 + p5, index=price.index).astype(int)
+    return cti
+
+
+def posture_from_cti(cti_val: int) -> str:
+    if cti_val >= 2:
+        return "BULLISH"
+    if cti_val <= -2:
+        return "BEARISH"
+    return "NEUTRAL"
+
+
+def last_change_date(series: pd.Series) -> str:
+    """Find the most recent date where the state changed."""
+    s = series.dropna()
+    if s.empty:
+        return "N/A"
+    current = s.iloc[-1]
+    changed = s[s != current]
+    if changed.empty:
+        return s.index[0].strftime("%m/%d/%Y")
+    last_diff_idx = s.index.get_loc(changed.index[-1])
+    since_dt = s.index[min(last_diff_idx + 1, len(s) - 1)]
+    return since_dt.strftime("%m/%d/%Y")
+
+
+def build_dataset(
+    name: str,
+    etf_price: pd.Series,
+    longs_raw: pd.Series,
+    avoids_raw: pd.Series,
+) -> dict:
+    """Smooth breadth, calculate Net Sentiment & CTI, and package for the dashboard."""
+    df = pd.DataFrame({
+        "price": etf_price,
+        "longs": longs_raw.ewm(span=EMA_SPAN, adjust=False).mean(),
+        "avoids": avoids_raw.ewm(span=EMA_SPAN, adjust=False).mean(),
+    }).dropna()
+
+    df["net"] = df["longs"] - df["avoids"]
+    df["cti"] = compute_cti_series(df["price"], df["net"])
+    df["posture"] = df["cti"].map(posture_from_cti)
+
+    # Trim to output window (last ~1 trading year)
+    out = df.tail(OUTPUT_DAYS)
+
+    latest_cti = int(out["cti"].iloc[-1])
+    latest_posture = out["posture"].iloc[-1]
+
+    return {
+        "ticker": name,
+        "asOf": out.index[-1].strftime("%Y-%m-%d"),
+        "posture": latest_posture,
+        "postureSince": last_change_date(df["posture"]),
+        "cti": latest_cti,
+        "ctiSince": last_change_date(df["cti"]),
+        "latest": {
+            "price": round(float(out["price"].iloc[-1]), 2),
+            "longs": round(float(out["longs"].iloc[-1]), 1),
+            "avoids": round(float(out["avoids"].iloc[-1]), 1),
+            "neutral": round(100.0 - float(out["longs"].iloc[-1]) - float(out["avoids"].iloc[-1]), 1),
+            "netSentiment": round(float(out["net"].iloc[-1]), 1),
+        },
+        "dates": [d.strftime("%Y-%m-%d") for d in out.index],
+        "prices": [round(float(x), 2) for x in out["price"]],
+        "longs": [round(float(x), 2) for x in out["longs"]],
+        "avoids": [round(float(x), 2) for x in out["avoids"]],
+        "net": [round(float(x), 2) for x in out["net"]],
+    }
+
+
+def main():
+    t0 = time.time()
+    tickers = get_sp500_tickers()
+    all_symbols = tickers + ["RSP", "VOO"]
+
+    start_date = (datetime.today() - timedelta(days=LOOKBACK_DAYS)).strftime("%Y-%m-%d")
+    print(f"Downloading daily closes for {len(all_symbols)} tickers since {start_date}...")
+
+    raw = yf.download(
+        all_symbols,
+        start=start_date,
+        auto_adjust=True,
+        progress=False,
+        threads=True,
+    )
+
+    # Extract Close price matrix cleanly across yfinance versions
+    closes = raw["Close"] if isinstance(raw.columns, pd.MultiIndex) else raw
+    closes = closes.dropna(how="all")
+
+    rsp_price = closes["RSP"].dropna()
+    voo_price = closes["VOO"].dropna()
+    stock_closes = closes[[c for c in tickers if c in closes.columns]].ffill(limit=3)
+
+    # 1. Classify every S&P 500 stock daily
+    sma50 = stock_closes.rolling(50).mean()
+    sma50_rising = sma50 > sma50.shift(5)
+    sma50_falling = sma50 < sma50.shift(5)
+    rsi14 = compute_rsi(stock_closes, 14)
+
+    is_long = (stock_closes > sma50) & (sma50_rising | (rsi14 > 55))
+    is_avoid = (stock_closes < sma50) & (sma50_falling | (rsi14 < 45))
+    valid_mask = stock_closes.notna() & sma50.notna()
+
+    # 2. Equal-Weight (RSP) Breadth
+    valid_counts = valid_mask.sum(axis=1).replace(0, np.nan)
+    rsp_longs = (is_long & valid_mask).sum(axis=1) / valid_counts * 100.0
+    rsp_avoids = (is_avoid & valid_mask).sum(axis=1) / valid_counts * 100.0
+
+    # 3. Cap-Weighted (VOO) Breadth
+    weights = get_market_cap_weights(list(stock_closes.columns))
+    common = stock_closes.columns.intersection(weights.index)
+    w = weights.reindex(common)
+
+    # Renormalize daily weights across only valid stocks that day
+    daily_weight_sum = valid_mask[common].astype(float).mul(w, axis=1).sum(axis=1).replace(0, np.nan)
+    voo_longs = (is_long[common] & valid_mask[common]).astype(float).mul(w, axis=1).sum(axis=1) / daily_weight_sum * 100.0
+    voo_avoids = (is_avoid[common] & valid_mask[common]).astype(float).mul(w, axis=1).sum(axis=1) / daily_weight_sum * 100.0
+
+    # 4. Build both payloads
+    payload = {
+        "generatedAt": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "RSP": build_dataset("RSP", rsp_price, rsp_longs, rsp_avoids),
+        "VOO": build_dataset("VOO", voo_price, voo_longs, voo_avoids),
+    }
+
+    with open(OUTPUT_JSON, "w", encoding="utf-8") as f:
+        json.dump(payload, f, indent=2)
+
+    print(f"\nSaved {OUTPUT_JSON} in {time.time() - t0:.1f}s")
+    for key in ("RSP", "VOO"):
+        d = payload[key]
+        lat = d["latest"]
+        print(
+            f"  [{key}] As of {d['asOf']} | Price: {lat['price']} | "
+            f"Posture: {d['posture']} (since {d['postureSince']}) | "
+            f"CTI: {d['cti']:+d} (since {d['ctiSince']}) | "
+            f"Longs: {lat['longs']}% | Avoids: {lat['avoids']}% | Net: {lat['netSentiment']:+.1f}"
+        )
+
+
+if __name__ == "__main__":
+    main()
