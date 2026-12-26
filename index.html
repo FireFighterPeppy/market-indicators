@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Market Indicators & Opinion Ratio — Dec 25, 2026</title>
+  <title>Market Indicators &amp; Opinion Ratio</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Chart.js v4 -->
@@ -152,22 +152,16 @@
               <span class="tooltip-trigger cursor-help" tabindex="0" aria-label="Market Posture Info">
                 <span class="w-4 h-4 rounded-full bg-blue-50 text-blue-600 text-[11px] font-bold flex items-center justify-center border border-blue-200">?</span>
                 <span class="tooltip-box">
-                  Regime classification derived from the Composite Trend Indicator (CTI) with multi-day hysteresis filtering to avoid daily whipsaws.
+                  Set directly from today's CTI: +2 or higher is Bullish, -2 or lower is Bearish, otherwise Neutral.
                 </span>
               </span>
             </div>
-            <div id="card-posture-value" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-gray-900 mt-2">
-              NEUTRAL
-            </div>
-            <div id="card-posture-subbadge" class="inline-flex items-center mt-1.5 px-2 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700">
-              Improving
-            </div>
+            <div id="card-posture-value" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-gray-900 mt-2">—</div>
+            <div id="card-posture-subbadge" class="inline-flex items-center mt-1.5 px-2 py-0.5 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700">—</div>
           </div>
           <div class="mt-3 pt-3 border-t border-gray-100">
-            <div id="card-posture-since" class="text-xs font-medium text-slate-500">Since 12/04/2026</div>
-            <div id="card-posture-note" class="text-xs text-slate-400 mt-0.5 leading-snug">
-              Transitioning toward Bullish as Net Sentiment crosses positive on Dec 24.
-            </div>
+            <div id="card-posture-since" class="text-xs font-medium text-slate-500">—</div>
+            <div id="card-posture-note" class="text-xs text-slate-400 mt-0.5 leading-snug">—</div>
           </div>
         </div>
 
@@ -184,14 +178,12 @@
               </span>
             </div>
             <div class="flex items-baseline gap-2.5 mt-2">
-              <span id="card-cti-value" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-800">0</span>
-              <span id="card-cti-delta" class="text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700">
-                ▲ from -1 (Dec 17)
-              </span>
+              <span id="card-cti-value" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-800">—</span>
+              <span id="card-cti-delta" class="text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700">—</span>
             </div>
           </div>
           <div class="mt-3 pt-3 border-t border-gray-100">
-            <div id="card-cti-since" class="text-xs font-medium text-slate-500">Since 12/23/2026</div>
+            <div id="card-cti-since" class="text-xs font-medium text-slate-500">—</div>
             <div id="card-cti-note" class="text-xs text-slate-400 mt-0.5 leading-snug">
               +2 or higher confirms full Bullish regime; -2 or lower triggers Defensive.
             </div>
@@ -207,29 +199,21 @@
                 <span class="tooltip-trigger cursor-help" tabindex="0" aria-label="Benchmark Info">
                   <span class="w-4 h-4 rounded-full bg-blue-50 text-blue-600 text-[11px] font-bold flex items-center justify-center border border-blue-200">?</span>
                   <span class="tooltip-box">
-                    Official closing print from the latest session, with 52-week range and rebound off the recent swing low.
+                    Latest close, 52-week range of closes, and rebound off the lowest close of the last 21 sessions. Prices are dividend-adjusted.
                   </span>
                 </span>
               </div>
-              <span id="card-bench-date" class="text-[11px] font-medium text-slate-400">Dec 24 Close</span>
+              <span id="card-bench-date" class="text-[11px] font-medium text-slate-400">—</span>
             </div>
             <div class="flex items-baseline gap-2.5 mt-2">
-              <span id="card-bench-price" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-gray-900">$217.85</span>
-              <span id="card-bench-chg" class="text-sm font-bold text-emerald-600">+0.83%</span>
+              <span id="card-bench-price" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-gray-900">—</span>
+              <span id="card-bench-chg" class="text-sm font-bold text-emerald-600">—</span>
             </div>
-            <div id="card-bench-breadth" class="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-2 text-xs font-medium">
-              <span class="text-emerald-600">Longs 42.4%</span>
-              <span class="text-gray-300">·</span>
-              <span class="text-red-600">Avoids 36.8%</span>
-              <span class="text-gray-300">·</span>
-              <span class="text-emerald-700 font-semibold">Net +5.6</span>
-            </div>
+            <div id="card-bench-breadth" class="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-2 text-xs font-medium">—</div>
           </div>
           <div class="mt-3 pt-3 border-t border-gray-100">
-            <div id="card-bench-range" class="text-xs font-medium text-slate-500">52W: $187.36 – $224.20</div>
-            <div id="card-bench-rebound" class="text-xs text-emerald-600 font-medium mt-0.5">
-              +5.0% off Dec 15 low ($207.44)
-            </div>
+            <div id="card-bench-range" class="text-xs font-medium text-slate-500">—</div>
+            <div id="card-bench-rebound" class="text-xs text-emerald-600 font-medium mt-0.5">—</div>
           </div>
         </div>
       </div>
@@ -278,9 +262,7 @@
       <div class="mb-6">
         <div class="flex items-center justify-between mb-1.5">
           <span class="text-xs font-semibold text-gray-600">Opinion ratio</span>
-          <span id="current-ratio-readout" class="text-xs font-medium text-gray-500">
-            Dec 24: <span class="text-emerald-600 font-semibold">42.4% Longs</span> · <span class="text-red-600 font-semibold">36.8% Avoids</span>
-          </span>
+          <span id="current-ratio-readout" class="text-xs font-medium text-gray-500">—</span>
         </div>
         <div class="relative w-full h-64 sm:h-72">
           <canvas id="opinionChart"></canvas>
@@ -291,9 +273,7 @@
       <div>
         <div class="flex items-center justify-between mb-1.5">
           <span class="text-xs font-semibold text-gray-600">Net sentiment · longs minus avoids</span>
-          <span id="current-sentiment-readout" class="text-xs font-medium text-gray-500">
-            Dec 24: <span class="text-emerald-600 font-semibold">+5.6 (Net Bullish)</span>
-          </span>
+          <span id="current-sentiment-readout" class="text-xs font-medium text-gray-500">—</span>
         </div>
         <div class="relative w-full h-56 sm:h-64">
           <canvas id="sentimentChart"></canvas>
@@ -308,7 +288,7 @@
           <h2 class="text-lg font-bold tracking-tight text-gray-900">RSP vs. VOO — Breadth &amp; Cap-Weight Divergence</h2>
           <p class="text-xs text-gray-500 mt-0.5">Comparing unweighted market participation against mega-cap weighted index performance</p>
         </div>
-        <span id="table-asof" class="text-xs font-medium text-slate-500">As of Dec 24, 2026 Close</span>
+        <span id="table-asof" class="text-xs font-medium text-slate-500">—</span>
       </div>
 
       <div class="overflow-x-auto">
@@ -321,50 +301,13 @@
               <th class="py-3 pl-4">Spread / Takeaway</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-gray-100 text-sm">
-            <tr class="hover:bg-gray-50/70 transition-colors">
-              <td class="py-3 pr-4 font-medium text-gray-700">Latest Close</td>
-              <td class="py-3 px-4 font-semibold text-gray-900">$217.85 <span class="text-xs font-semibold text-emerald-600">(+0.83%)</span></td>
-              <td class="py-3 px-4 font-semibold text-gray-900">$680.68 <span class="text-xs font-semibold text-emerald-600">(+0.78%)</span></td>
-              <td class="py-3 pl-4 text-xs text-gray-500">Broad holiday-eve advance across both benchmarks</td>
-            </tr>
-            <tr class="hover:bg-gray-50/70 transition-colors">
-              <td class="py-3 pr-4 font-medium text-gray-700">Rebound off Dec 15 Low</td>
-              <td class="py-3 px-4 font-semibold text-emerald-600">+5.02% <span class="text-xs font-normal text-gray-400">($207.44)</span></td>
-              <td class="py-3 px-4 font-semibold text-emerald-600">+7.53% <span class="text-xs font-normal text-gray-400">($633.02)</span></td>
-              <td class="py-3 pl-4 text-xs font-medium text-blue-700">VOO +251 bps led by mega-cap tech snapback</td>
-            </tr>
-            <tr class="hover:bg-gray-50/70 transition-colors">
-              <td class="py-3 pr-4 font-medium text-gray-700">Market Posture</td>
-              <td class="py-3 px-4 font-semibold text-gray-900">NEUTRAL <span class="text-xs font-normal text-gray-400">(12/04)</span></td>
-              <td class="py-3 px-4 font-semibold text-emerald-600">BULLISH <span class="text-xs font-normal text-gray-400">(12/23)</span></td>
-              <td class="py-3 pl-4 text-xs text-gray-600">Cap-weighted confirmed bullish; equal-weight improving</td>
-            </tr>
-            <tr class="hover:bg-gray-50/70 transition-colors">
-              <td class="py-3 pr-4 font-medium text-gray-700">CTI Score</td>
-              <td class="py-3 px-4 font-semibold text-slate-800">0 <span class="text-xs font-normal text-emerald-600">(▲ from -1)</span></td>
-              <td class="py-3 px-4 font-semibold text-emerald-600">+2 <span class="text-xs font-normal text-emerald-600">(▲ from -1)</span></td>
-              <td class="py-3 pl-4 text-xs text-gray-600">Both improved off Dec 17 lows; VOO cleared +2 threshold</td>
-            </tr>
-            <tr class="hover:bg-gray-50/70 transition-colors">
-              <td class="py-3 pr-4 font-medium text-gray-700">Longs % / Avoids %</td>
-              <td class="py-3 px-4 font-semibold text-gray-900"><span class="text-emerald-600">42.4%</span> / <span class="text-red-600">36.8%</span></td>
-              <td class="py-3 px-4 font-semibold text-gray-900"><span class="text-emerald-600">51.8%</span> / <span class="text-red-600">28.4%</span></td>
-              <td class="py-3 pl-4 text-xs font-medium text-emerald-700">VOO Longs crossed 50% majority</td>
-            </tr>
-            <tr class="hover:bg-gray-50/70 transition-colors">
-              <td class="py-3 pr-4 font-medium text-gray-700">Net Sentiment</td>
-              <td class="py-3 px-4 font-semibold text-emerald-600">+5.6 <span class="text-xs font-normal text-gray-400">(Net Bullish)</span></td>
-              <td class="py-3 px-4 font-semibold text-emerald-600">+23.4 <span class="text-xs font-normal text-gray-400">(Net Bullish)</span></td>
-              <td class="py-3 pl-4 text-xs text-gray-600">RSP just crossed positive; VOO firmly bullish</td>
-            </tr>
-          </tbody>
+          <tbody id="table-body" class="divide-y divide-gray-100 text-sm"></tbody>
         </table>
       </div>
 
       <div class="mt-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs sm:text-sm text-slate-700 leading-relaxed">
         <span class="font-semibold text-slate-900">Takeaway:</span>
-        Mega-cap leadership drove a sharp +7.5% Santa Rally rebound in <strong>VOO</strong> off the December 15 low, flipping its Market Posture to <strong>BULLISH (CTI +2)</strong> with Net Sentiment at +23.4. Meanwhile, <strong>RSP</strong> has stabilized back to <strong>NEUTRAL (CTI 0)</strong> and just crossed back into positive Net Sentiment (+5.6), signaling that broader market participation is starting to catch up.
+        <span id="takeaway-text">Loading…</span>
       </div>
     </section>
 
@@ -383,99 +326,11 @@
     let sentimentChartInstance = null;
 
     const MODE_CONFIG = {
-      RSP: {
-        badge: 'Universe: S&P 500 Equal-Weight (RSP)',
-        posture: 'NEUTRAL',
-        postureSub: 'Improving',
-        postureSubClass: 'bg-emerald-50 text-emerald-700',
-        postureSince: 'Since 12/04/2026',
-        postureNote: 'Transitioning toward Bullish as Net Sentiment crosses positive on Dec 24.',
-        cti: '0',
-        ctiColor: 'text-slate-800',
-        ctiDelta: '▲ from -1 (Dec 17)',
-        ctiSince: 'Since 12/23/2026',
-        benchLabel: 'RSP Close',
-        benchPrice: '$217.85',
-        benchChg: '+0.83%',
-        benchBreadthHtml: '<span class="text-emerald-600">Longs 42.4%</span><span class="text-gray-300">·</span><span class="text-red-600">Avoids 36.8%</span><span class="text-gray-300">·</span><span class="text-emerald-700 font-semibold">Net +5.6</span>',
-        benchRange: '52W: $187.36 – $224.20',
-        benchRebound: '+5.0% off Dec 15 low ($207.44)',
-        legendBenchmark: 'S&P 500 equal weight (RSP)'
-      },
-      VOO: {
-        badge: 'Universe: S&P 500 Cap-Weighted (VOO)',
-        posture: 'BULLISH',
-        postureSub: 'Confirmed',
-        postureSubClass: 'bg-emerald-50 text-emerald-700',
-        postureSince: 'Since 12/23/2026',
-        postureNote: 'Mega-cap leadership pushed VOO firmly back above key moving averages.',
-        cti: '+2',
-        ctiColor: 'text-emerald-600',
-        ctiDelta: '▲ from -1 (Dec 17)',
-        ctiSince: 'Since 12/23/2026',
-        benchLabel: 'VOO Close',
-        benchPrice: '$680.68',
-        benchChg: '+0.78%',
-        benchBreadthHtml: '<span class="text-emerald-600">Longs 51.8%</span><span class="text-gray-300">·</span><span class="text-red-600">Avoids 28.4%</span><span class="text-gray-300">·</span><span class="text-emerald-700 font-semibold">Net +23.4</span>',
-        benchRange: '52W: $564.10 – $689.40',
-        benchRebound: '+7.5% off Dec 15 low ($633.02)',
-        legendBenchmark: 'S&P 500 cap weight (VOO)'
-      }
+      RSP: { badge: 'Universe: S&P 500 Equal-Weight (RSP)', benchLabel: 'RSP Close', legendBenchmark: 'S&P 500 equal weight (RSP)' },
+      VOO: { badge: 'Universe: S&P 500 Cap-Weighted (VOO)', benchLabel: 'VOO Close', legendBenchmark: 'S&P 500 cap weight (VOO)' }
     };
-
-    // =========================================================================
-    // 2. SYNTHETIC 6-MONTH FALLBACK SERIES (Replaced automatically by market_data.json)
-    // =========================================================================
-    function generateTradingDates(endDateStr, count) {
-      const dates = [];
-      const dt = new Date(endDateStr + 'T12:00:00');
-      while (dates.length < count) {
-        const day = dt.getDay();
-        if (day !== 0 && day !== 6) {
-          dates.unshift(dt.toISOString().slice(0, 10));
-        }
-        dt.setDate(dt.getDate() - 1);
-      }
-      return dates;
-    }
-
-    function buildAnchoredSeries(anchors, totalPoints) {
-      const out = [];
-      const segs = anchors.length - 1;
-      for (let i = 0; i < totalPoints; i++) {
-        const pos = (i / (totalPoints - 1)) * segs;
-        const idx = Math.min(Math.floor(pos), segs - 1);
-        const frac = pos - idx;
-        const val = anchors[idx] + (anchors[idx + 1] - anchors[idx]) * frac;
-        out.push(Number(val.toFixed(2)));
-      }
-      return out;
-    }
-
-    const ALL_DATES = generateTradingDates('2026-12-24', 130);
-
-    const rspLongs = buildAnchoredSeries([59, 48, 44, 52, 41, 31, 22, 29, 33, 42.4], 130);
-    const rspAvoids = buildAnchoredSeries([20, 29, 34, 26, 39, 51, 56, 46, 43, 36.8], 130);
-    const rspPrices = buildAnchoredSeries([210, 216, 223, 219, 212, 208, 224, 218, 207.44, 217.85], 130);
-
-    const vooLongs = buildAnchoredSeries([63, 55, 50, 58, 47, 38, 30, 39, 44, 51.8], 130);
-    const vooAvoids = buildAnchoredSeries([17, 23, 28, 21, 32, 41, 46, 37, 34, 28.4], 130);
-    const vooPrices = buildAnchoredSeries([618, 635, 658, 648, 629, 622, 675, 655, 633.02, 680.68], 130);
-
-    const DATASETS = {
-      RSP: {
-        prices: rspPrices,
-        longs: rspLongs,
-        avoids: rspAvoids,
-        net: rspLongs.map((l, i) => Number((l - rspAvoids[i]).toFixed(2)))
-      },
-      VOO: {
-        prices: vooPrices,
-        longs: vooLongs,
-        avoids: vooAvoids,
-        net: vooLongs.map((l, i) => Number((l - vooAvoids[i]).toFixed(2)))
-      }
-    };
+    const ALL_DATES = [];
+    const DATASETS = {};
 
     // =========================================================================
     // 3. CHART RENDERING
@@ -746,13 +601,52 @@
       renderCharts();
     }
 
+    function signed(v, places = 1) {
+      return `${v > 0 ? '+' : ''}${v.toFixed(places)}`;
+    }
+
+    function priceStats(d) {
+      const year = d.prices.slice(-252);
+      const recent = d.prices.slice(-21);
+      const low = Math.min(...recent);
+      const lowDate = d.dates.slice(-21)[recent.indexOf(low)];
+      return { lo: Math.min(...year), hi: Math.max(...year), low, lowDate, rebound: (d.latest.price / low - 1) * 100 };
+    }
+
+    // Comparison table and takeaway, built entirely from market_data.json
+    function renderComparison() {
+      const r = MODE_CONFIG.RSP, v = MODE_CONFIG.VOO;
+      const R = r.data, V = v.data;
+      const tone = x => x > 0 ? 'text-emerald-600' : x < 0 ? 'text-red-600' : 'text-slate-800';
+      const row = (name, a, b, note) =>
+        `<tr><td class="py-3 pr-4 font-medium text-gray-700">${name}</td><td class="py-3 px-4 font-semibold">${a}</td><td class="py-3 px-4 font-semibold">${b}</td><td class="py-3 pl-4 text-xs text-gray-600">${note}</td></tr>`;
+      const gap = (a, b, unit) => Math.abs(a - b) < 0.05 ? 'About even' : `${a > b ? 'RSP' : 'VOO'} higher by ${Math.abs(a - b).toFixed(1)} ${unit}`;
+      const close = c => `$${c.data.latest.price.toFixed(2)} <span class="text-xs ${tone(c.pct)}">(${signed(c.pct, 2)}%)</span>`;
+      const reb = c => `+${c.stats.rebound.toFixed(2)}% <span class="text-xs font-normal text-gray-400">($${c.stats.low.toFixed(2)}, ${formatShortDate(c.stats.lowDate)})</span>`;
+      const post = d => `${d.posture} <span class="text-xs font-normal text-gray-400">(since ${d.postureSince})</span>`;
+      const breadth = d => `<span class="text-emerald-600">${d.latest.longs.toFixed(1)}%</span> / <span class="text-red-600">${d.latest.avoids.toFixed(1)}%</span>`;
+      const net = d => `<span class="${tone(d.latest.netSentiment)}">${signed(d.latest.netSentiment)}</span>`;
+
+      document.getElementById('table-body').innerHTML = [
+        row('Latest Close', close(r), close(v), gap(r.pct, v.pct, 'pts today')),
+        row('Rebound off 21-session low', reb(r), reb(v), gap(r.stats.rebound, v.stats.rebound, 'pts')),
+        row('Market Posture', post(R), post(V), R.posture === V.posture ? 'Both agree' : 'The two differ'),
+        row('CTI Score', signed(R.cti, 0), signed(V.cti, 0), R.cti === V.cti ? 'Even' : `${R.cti > V.cti ? 'RSP' : 'VOO'} stronger`),
+        row('Longs % / Avoids %', breadth(R), breadth(V), 'Longs: ' + gap(R.latest.longs, V.latest.longs, 'pts')),
+        row('Net Sentiment', net(R), net(V), gap(R.latest.netSentiment, V.latest.netSentiment, 'pts'))
+      ].join('');
+
+      const say = (name, d) => `${name} is ${d.posture} (CTI ${signed(d.cti, 0)}) with net sentiment ${signed(d.latest.netSentiment)}.`;
+      document.getElementById('takeaway-text').textContent = `${say('RSP', R)} ${say('VOO', V)}`;
+    }
+
     // Automatically load live market_data.json generated by GitHub Actions
     async function loadLiveMarketData() {
       try {
         const res = await fetch('./market_data.json?t=' + Date.now(), { cache: 'no-store' });
-        if (!res.ok) return;
+        if (!res.ok) throw new Error('HTTP ' + res.status);
         const payload = await res.json();
-        if (!payload.RSP || !payload.VOO) return;
+        if (!payload.RSP || !payload.VOO) throw new Error('incomplete data');
 
         // Replace baseline dates and datasets with live daily arrays
         ALL_DATES.length = 0;
@@ -786,6 +680,13 @@
           cfg.ctiSince = `Since ${d.ctiSince}`;
           cfg.benchPrice = `$${lat.price.toFixed(2)}`;
           cfg.benchChg = `${pctChg >= 0 ? '+' : ''}${pctChg.toFixed(2)}%`;
+          const st = priceStats(d);
+          cfg.data = d;
+          cfg.pct = pctChg;
+          cfg.stats = st;
+          cfg.postureNote = `CTI ${signed(d.cti, 0)} (scale -5 to +5) · Net sentiment ${signed(lat.netSentiment)}`;
+          cfg.benchRange = `52W closes: $${st.lo.toFixed(2)} – $${st.hi.toFixed(2)}`;
+          cfg.benchRebound = `+${st.rebound.toFixed(2)}% off ${formatShortDate(st.lowDate)} low ($${st.low.toFixed(2)})`;
           cfg.benchBreadthHtml =
             `<span class="text-emerald-600">Longs ${lat.longs.toFixed(1)}%</span>` +
             `<span class="text-gray-300">·</span>` +
@@ -800,16 +701,19 @@
         document.getElementById('card-bench-date').textContent = `${asOfDate} Close`;
         document.getElementById('table-asof').textContent = `As of ${asOfDate} Close`;
 
+        document.title = `Market Indicators & Opinion Ratio — ${asOfDate}`;
+        renderComparison();
         setMode(currentMode);
       } catch (err) {
-        // Fallback silently to embedded snapshot when opened locally without a server
-        console.log('Using embedded snapshot data:', err.message);
+        document.getElementById('header-date-badge').textContent = 'Data unavailable';
+        document.getElementById('header-subtitle').textContent = 'Could not load market_data.json. No figures are shown.';
+        document.getElementById('takeaway-text').textContent = 'Data unavailable.';
+        console.error(err);
       }
     }
 
     // Initial render + live data hydration
     window.addEventListener('DOMContentLoaded', () => {
-      setMode('RSP');
       loadLiveMarketData();
     });
   </script>
