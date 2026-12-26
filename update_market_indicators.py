@@ -93,33 +93,32 @@ def get_market_cap_weights(tickers: list[str]) -> pd.Series:
     return normalize_weights(caps)
 
 
-def get_nasdaq100_tickers() -> list[str]:
-    """Nasdaq-100 members: Nasdaq's own list first, Wikipedia as backup."""
-    headers = {"User-Agent": "Mozilla/5.0", "Accept": "application/json, text/html"}
-    try:
-        resp = requests.get("https://api.nasdaq.com/api/quote/list-type/nasdaq100",
-                            headers=headers, timeout=20)
-        resp.raise_for_status()
-        rows = resp.json()["data"]["data"]["rows"]
-        tickers = sorted({r["symbol"].strip().replace(".", "-").replace("/", "-") for r in rows})
-        if 90 <= len(tickers) <= 115:
-            print(f"Nasdaq-100 list from nasdaq.com: {len(tickers)} tickers")
-            return tickers
-        print(f"nasdaq.com returned {len(tickers)} tickers; trying Wikipedia.")
-    except Exception as exc:
-        print(f"nasdaq.com list unavailable ({exc}); trying Wikipedia.")
+# Backup member list, copied from Yahoo Finance's ^NDX components page
+# (based on QQQ holdings as of 9/30/2026). Used only if the live list fails.
+NASDAQ100_BACKUP = """
+AAPL MSFT NVDA AVGO MU AMD CSCO ASML PLTR PANW INTC TXN CRWD AMAT SHOP LRCX ARM KLAC QCOM ADI
+FTNT MRVL STX WDC ADP SNDK ADBE SNPS CDNS INTU DDOG MPWR NXPI LITE ROP PAYX WDAY MCHP ALAB TER CRWV MSTR
+GOOGL GOOG META NFLX TMUS APP CMCSA TTWO AMZN TSLA PDD SBUX BKNG ABNB MAR MELI DASH ORLY ROST SPCX CSX
+CTAS HON FAST PCAR HONA FER TRI WMT COST PEP MNST MDLZ CCEP KDP AMGN GILD ISRG VRTX REGN IDXX GEHC CEG
+AEP XEL EXC LIN FANG BKR PYPL
+""".split()
 
-    resp = requests.get("https://en.wikipedia.org/wiki/Nasdaq-100", headers=headers, timeout=20)
-    resp.raise_for_status()
-    seen = []
-    for table in pd.read_html(StringIO(resp.text)):
-        seen.append((len(table), [str(c) for c in table.columns][:4]))
-        for col in table.columns:
-            name = str(col).lower()
-            if ("ticker" in name or "symbol" in name) and 90 <= len(table) <= 115:
-                return sorted({t.replace(".", "-") for t in table[col].astype(str).str.strip()})
-    print(f"Wikipedia tables found (rows, columns): {seen}")
-    raise ValueError("Nasdaq-100 constituent table not found")
+
+def get_nasdaq100_tickers() -> list[str]:
+    """Current Nasdaq-100 members from stockanalysis.com, else the saved backup."""
+    try:
+        resp = requests.get("https://stockanalysis.com/list/nasdaq-100-stocks/",
+                            headers={"User-Agent": "Mozilla/5.0"}, timeout=20)
+        resp.raise_for_status()
+        for table in pd.read_html(StringIO(resp.text)):
+            if "Symbol" in table.columns and 90 <= len(table) <= 115:
+                tickers = table["Symbol"].astype(str).str.strip()
+                print(f"Nasdaq-100 list from stockanalysis.com: {len(table)} tickers")
+                return sorted({t.replace(".", "-") for t in tickers})
+        raise ValueError("table not found")
+    except Exception as exc:
+        print(f"::warning::Live Nasdaq-100 list unavailable ({exc}); using the saved Yahoo list.")
+        return sorted(NASDAQ100_BACKUP)
 
 
 def compute_rsi(close_df: pd.DataFrame, period: int = 14) -> pd.DataFrame:
