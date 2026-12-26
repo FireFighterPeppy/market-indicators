@@ -57,7 +57,8 @@ def get_market_cap_weights(tickers: list[str]) -> pd.Series:
         # The fetch date is stored inside the file: a git checkout resets file times.
         old_caps = cached.get("caps", cached)
         fetched = cached.get("fetched")
-        if fetched and len(old_caps) > 450:
+        missing = set(tickers) - set(old_caps)
+        if fetched and len(old_caps) > 450 and len(missing) <= 5:
             age = datetime.now() - datetime.strptime(fetched, "%Y-%m-%d")
             if age < timedelta(days=WEIGHTS_CACHE_TTL_DAYS):
                 print(f"Loaded {len(old_caps)} cached market-cap weights from {fetched}.")
@@ -90,6 +91,19 @@ def get_market_cap_weights(tickers: list[str]) -> pd.Series:
 
     print(f"Fetched market caps for {len(caps)}/{len(tickers)} tickers.")
     return normalize_weights(caps)
+
+
+def get_nasdaq100_tickers() -> list[str]:
+    """Fetch current Nasdaq-100 constituents from Wikipedia."""
+    url = "https://en.wikipedia.org/wiki/Nasdaq-100"
+    resp = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=15)
+    resp.raise_for_status()
+    for table in pd.read_html(StringIO(resp.text)):
+        for col in table.columns:
+            if str(col).strip().lower() in ("ticker", "symbol") and 90 <= len(table) <= 115:
+                tickers = table[col].astype(str).str.strip()
+                return sorted({t.replace(".", "-") for t in tickers})
+    raise ValueError("Nasdaq-100 constituent table not found")
 
 
 def compute_rsi(close_df: pd.DataFrame, period: int = 14) -> pd.DataFrame:
@@ -196,7 +210,13 @@ def build_dataset(
 def main():
     t0 = time.time()
     tickers = get_sp500_tickers()
-    all_symbols = tickers + ["RSP", "VOO"]
+    try:
+        ndx = get_nasdaq100_tickers()
+    except Exception as exc:
+        print(f"WARNING: Nasdaq-100 list unavailable: {exc}")
+        ndx = []
+    universe = sorted(set(tickers) | set(ndx))
+    all_symbols = universe + ["RSP", "VOO", "QQQ"]
 
     start_date = (datetime.today() - timedelta(days=LOOKBACK_DAYS)).strftime("%Y-%m-%d")
     print(f"Downloading daily closes for {len(all_symbols)} tickers since {start_date}...")
@@ -215,9 +235,9 @@ def main():
 
     rsp_price = closes["RSP"].dropna()
     voo_price = closes["VOO"].dropna()
-    stock_closes = closes[[c for c in tickers if c in closes.columns]].ffill(limit=3)
+    stock_closes = closes[[c for c in universe if c in closes.columns]].ffill(limit=3)
 
-    # 1. Classify every S&P 500 stock daily
+    # 1. Classify every stock daily
     sma50 = stock_closes.rolling(50).mean()
     sma50_rising = sma50 > sma50.shift(5)
     sma50_falling = sma50 < sma50.shift(5)
@@ -227,33 +247,55 @@ def main():
     is_avoid = (stock_closes < sma50) & (sma50_falling | (rsi14 < 45))
     valid_mask = stock_closes.notna() & sma50.notna()
 
+    sp500 = [c for c in tickers if c in stock_closes.columns]
+
     # 2. Equal-Weight (RSP) Breadth
-    valid_counts = valid_mask.sum(axis=1).replace(0, np.nan)
-    rsp_longs = (is_long & valid_mask).sum(axis=1) / valid_counts * 100.0
-    rsp_avoids = (is_avoid & valid_mask).sum(axis=1) / valid_counts * 100.0
+    valid_counts = valid_mask[sp500].sum(axis=1).replace(0, np.nan)
+    rsp_longs = (is_long & valid_mask)[sp500].sum(axis=1) / valid_counts * 100.0
+    rsp_avoids = (is_avoid & valid_mask)[sp500].sum(axis=1) / valid_counts * 100.0
 
-    # 3. Cap-Weighted (VOO) Breadth
+    # 3. Cap-weighted breadth for any list of members
     weights = get_market_cap_weights(list(stock_closes.columns))
-    common = stock_closes.columns.intersection(weights.index)
-    w = weights.reindex(common)
 
-    # Renormalize daily weights across only valid stocks that day
-    daily_weight_sum = valid_mask[common].astype(float).mul(w, axis=1).sum(axis=1).replace(0, np.nan)
-    voo_longs = (is_long[common] & valid_mask[common]).astype(float).mul(w, axis=1).sum(axis=1) / daily_weight_sum * 100.0
-    voo_avoids = (is_avoid[common] & valid_mask[common]).astype(float).mul(w, axis=1).sum(axis=1) / daily_weight_sum * 100.0
+    def cap_weighted(members):
+        common = [c for c in members if c in stock_closes.columns and c in weights.index]
+        w = weights.reindex(common)
+        # Renormalize daily weights across only valid stocks that day
+        total = valid_mask[common].astype(float).mul(w, axis=1).sum(axis=1).replace(0, np.nan)
+        longs = (is_long[common] & valid_mask[common]).astype(float).mul(w, axis=1).sum(axis=1) / total * 100.0
+        avoids = (is_avoid[common] & valid_mask[common]).astype(float).mul(w, axis=1).sum(axis=1) / total * 100.0
+        return longs, avoids
 
-    # 4. Build both payloads
+    # 4. Build the payloads
+    voo_longs, voo_avoids = cap_weighted(sp500)
     payload = {
         "generatedAt": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "RSP": build_dataset("RSP", rsp_price, rsp_longs, rsp_avoids),
         "VOO": build_dataset("VOO", voo_price, voo_longs, voo_avoids),
     }
 
+    # QQQ must never stop RSP and VOO from updating.
+    try:
+        covered = [c for c in ndx if c in stock_closes.columns and c in weights.index
+                   and valid_mask[c].iloc[-1]]
+        if len(covered) < 90:
+            raise ValueError(f"only {len(covered)} Nasdaq-100 stocks have data")
+        qqq_longs, qqq_avoids = cap_weighted(ndx)
+        payload["QQQ"] = build_dataset("QQQ", closes["QQQ"].dropna(), qqq_longs, qqq_avoids)
+        print(f"Nasdaq-100 coverage: {len(covered)}/{len(ndx)}")
+    except Exception as exc:
+        print(f"::warning::QQQ not updated: {exc}")
+        if os.path.exists(OUTPUT_JSON):
+            with open(OUTPUT_JSON, "r", encoding="utf-8") as f:
+                previous = json.load(f)
+            if "QQQ" in previous:
+                payload["QQQ"] = previous["QQQ"]
+
     with open(OUTPUT_JSON, "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2)
 
     print(f"\nSaved {OUTPUT_JSON} in {time.time() - t0:.1f}s")
-    for key in ("RSP", "VOO"):
+    for key in [k for k in ("RSP", "VOO", "QQQ") if k in payload]:
         d = payload[key]
         lat = d["latest"]
         print(

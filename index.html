@@ -131,6 +131,16 @@
         >
           VOO — Cap-Weighted <span class="hidden sm:inline font-normal text-gray-500">(Market-Cap)</span>
         </button>
+        <button
+          id="btn-qqq"
+          onclick="setMode('QQQ')"
+          class="mode-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-left sm:text-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          role="tab"
+          aria-selected="false"
+          disabled
+        >
+          QQQ — Nasdaq-100 <span class="hidden sm:inline font-normal text-gray-500">(Cap-Weighted)</span>
+        </button>
       </div>
     </header>
 
@@ -281,12 +291,12 @@
       </div>
     </section>
 
-    <!-- SECTION 3: RSP vs VOO Divergence Summary Table -->
+    <!-- SECTION 3: RSP vs VOO vs QQQ Divergence Summary Table -->
     <section class="bg-white rounded-2xl border border-gray-200/90 shadow-sm p-5 sm:p-6">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
         <div>
-          <h2 class="text-lg font-bold tracking-tight text-gray-900">RSP vs. VOO — Breadth &amp; Cap-Weight Divergence</h2>
-          <p class="text-xs text-gray-500 mt-0.5">Comparing unweighted market participation against mega-cap weighted index performance</p>
+          <h2 class="text-lg font-bold tracking-tight text-gray-900">RSP vs. VOO vs. QQQ — Breadth Comparison</h2>
+          <p class="text-xs text-gray-500 mt-0.5">Equal-weight S&amp;P 500, cap-weighted S&amp;P 500 and Nasdaq-100 side by side</p>
         </div>
         <span id="table-asof" class="text-xs font-medium text-slate-500">—</span>
       </div>
@@ -298,7 +308,8 @@
               <th class="py-3 pr-4">Metric</th>
               <th class="py-3 px-4">RSP (Equal-Weight)</th>
               <th class="py-3 px-4">VOO (Cap-Weighted)</th>
-              <th class="py-3 pl-4">Spread / Takeaway</th>
+              <th class="py-3 px-4">QQQ (Nasdaq-100)</th>
+              <th class="py-3 pl-4">Leader</th>
             </tr>
           </thead>
           <tbody id="table-body" class="divide-y divide-gray-100 text-sm"></tbody>
@@ -327,9 +338,9 @@
 
     const MODE_CONFIG = {
       RSP: { badge: 'Universe: S&P 500 Equal-Weight (RSP)', benchLabel: 'RSP Close', legendBenchmark: 'S&P 500 equal weight (RSP)' },
-      VOO: { badge: 'Universe: S&P 500 Cap-Weighted (VOO)', benchLabel: 'VOO Close', legendBenchmark: 'S&P 500 cap weight (VOO)' }
+      VOO: { badge: 'Universe: S&P 500 Cap-Weighted (VOO)', benchLabel: 'VOO Close', legendBenchmark: 'S&P 500 cap weight (VOO)' },
+      QQQ: { badge: 'Universe: Nasdaq-100, weighted by market cap (QQQ)', benchLabel: 'QQQ Close', legendBenchmark: 'Nasdaq-100 (QQQ)' }
     };
-    const ALL_DATES = [];
     const DATASETS = {};
 
     // =========================================================================
@@ -351,10 +362,10 @@
 
     function renderCharts() {
       const ds = DATASETS[currentMode];
-      const count = getSliceCount(currentTimeframe, ALL_DATES.length);
-      const start = Math.max(0, ALL_DATES.length - count);
+      const count = getSliceCount(currentTimeframe, ds.dates.length);
+      const start = Math.max(0, ds.dates.length - count);
 
-      const labels = ALL_DATES.slice(start).map(formatShortDate);
+      const labels = ds.dates.slice(start).map(formatShortDate);
       const prices = ds.prices.slice(start);
       const longs = ds.longs.slice(start);
       const avoids = ds.avoids.slice(start);
@@ -407,7 +418,7 @@
               yAxisID: 'y'
             },
             {
-              label: currentMode === 'RSP' ? 'RSP ($)' : 'VOO ($)',
+              label: `${currentMode} ($)`,
               data: prices,
               borderColor: '#6B7280',
               backgroundColor: 'transparent',
@@ -489,7 +500,7 @@
               yAxisID: 'y'
             },
             {
-              label: currentMode === 'RSP' ? 'RSP ($)' : 'VOO ($)',
+              label: `${currentMode} ($)`,
               data: prices,
               borderColor: '#4B5563',
               backgroundColor: 'transparent',
@@ -564,6 +575,9 @@
       // Toggle buttons
       document.getElementById('btn-rsp').classList.toggle('active', mode === 'RSP');
       document.getElementById('btn-voo').classList.toggle('active', mode === 'VOO');
+      document.getElementById('btn-qqq').classList.toggle('active', mode === 'QQQ');
+      document.getElementById('btn-qqq').setAttribute('aria-selected', mode === 'QQQ');
+      document.getElementById('card-bench-date').textContent = `${cfg.data.asOf} Close`;
       document.getElementById('btn-rsp').setAttribute('aria-selected', mode === 'RSP');
       document.getElementById('btn-voo').setAttribute('aria-selected', mode === 'VOO');
 
@@ -615,29 +629,33 @@
 
     // Comparison table and takeaway, built entirely from market_data.json
     function renderComparison() {
-      const r = MODE_CONFIG.RSP, v = MODE_CONFIG.VOO;
-      const R = r.data, V = v.data;
+      const names = ['RSP', 'VOO', 'QQQ'];
+      const live = names.filter(n => MODE_CONFIG[n].data);
       const tone = x => x > 0 ? 'text-emerald-600' : x < 0 ? 'text-red-600' : 'text-slate-800';
-      const row = (name, a, b, note) =>
-        `<tr><td class="py-3 pr-4 font-medium text-gray-700">${name}</td><td class="py-3 px-4 font-semibold">${a}</td><td class="py-3 px-4 font-semibold">${b}</td><td class="py-3 pl-4 text-xs text-gray-600">${note}</td></tr>`;
-      const gap = (a, b, unit) => Math.abs(a - b) < 0.05 ? 'About even' : `${a > b ? 'RSP' : 'VOO'} higher by ${Math.abs(a - b).toFixed(1)} ${unit}`;
-      const close = c => `$${c.data.latest.price.toFixed(2)} <span class="text-xs ${tone(c.pct)}">(${signed(c.pct, 2)}%)</span>`;
-      const reb = c => `+${c.stats.rebound.toFixed(2)}% <span class="text-xs font-normal text-gray-400">($${c.stats.low.toFixed(2)}, ${formatShortDate(c.stats.lowDate)})</span>`;
-      const post = d => `${d.posture} <span class="text-xs font-normal text-gray-400">(since ${d.postureSince})</span>`;
-      const breadth = d => `<span class="text-emerald-600">${d.latest.longs.toFixed(1)}%</span> / <span class="text-red-600">${d.latest.avoids.toFixed(1)}%</span>`;
-      const net = d => `<span class="${tone(d.latest.netSentiment)}">${signed(d.latest.netSentiment)}</span>`;
+      const leader = get => {
+        const vals = live.map(n => get(MODE_CONFIG[n]));
+        const top = Math.max(...vals);
+        const best = live.filter((n, i) => top - vals[i] < 0.05);
+        return best.length === live.length ? 'About even' : best.join(' & ');
+      };
+      const row = (label, cell, note) =>
+        `<tr><td class="py-3 pr-4 font-medium text-gray-700">${label}</td>` +
+        names.map(n => `<td class="py-3 px-4 font-semibold">${MODE_CONFIG[n].data ? cell(MODE_CONFIG[n], MODE_CONFIG[n].data) : '—'}</td>`).join('') +
+        `<td class="py-3 pl-4 text-xs text-gray-600">${note}</td></tr>`;
 
       document.getElementById('table-body').innerHTML = [
-        row('Latest Close', close(r), close(v), gap(r.pct, v.pct, 'pts today')),
-        row('Rebound off 21-session low', reb(r), reb(v), gap(r.stats.rebound, v.stats.rebound, 'pts')),
-        row('Market Posture', post(R), post(V), R.posture === V.posture ? 'Both agree' : 'The two differ'),
-        row('CTI Score', signed(R.cti, 0), signed(V.cti, 0), R.cti === V.cti ? 'Even' : `${R.cti > V.cti ? 'RSP' : 'VOO'} stronger`),
-        row('Longs % / Avoids %', breadth(R), breadth(V), 'Longs: ' + gap(R.latest.longs, V.latest.longs, 'pts')),
-        row('Net Sentiment', net(R), net(V), gap(R.latest.netSentiment, V.latest.netSentiment, 'pts'))
+        row('Latest Close', (c, d) => `$${d.latest.price.toFixed(2)} <span class="text-xs ${tone(c.pct)}">(${signed(c.pct, 2)}%)</span>`, leader(c => c.pct)),
+        row('Rebound off 21-session low', c => `+${c.stats.rebound.toFixed(2)}% <span class="text-xs font-normal text-gray-400">($${c.stats.low.toFixed(2)}, ${formatShortDate(c.stats.lowDate)})</span>`, leader(c => c.stats.rebound)),
+        row('Market Posture', (c, d) => `${d.posture} <span class="text-xs font-normal text-gray-400">(since ${d.postureSince})</span>`, new Set(live.map(n => MODE_CONFIG[n].data.posture)).size === 1 ? 'All agree' : 'Mixed'),
+        row('CTI Score', (c, d) => signed(d.cti, 0), leader(c => c.data.cti)),
+        row('Longs % / Avoids %', (c, d) => `<span class="text-emerald-600">${d.latest.longs.toFixed(1)}%</span> / <span class="text-red-600">${d.latest.avoids.toFixed(1)}%</span>`, 'Most Longs: ' + leader(c => c.data.latest.longs)),
+        row('Net Sentiment', (c, d) => `<span class="${tone(d.latest.netSentiment)}">${signed(d.latest.netSentiment)}</span>`, leader(c => c.data.latest.netSentiment))
       ].join('');
 
-      const say = (name, d) => `${name} is ${d.posture} (CTI ${signed(d.cti, 0)}) with net sentiment ${signed(d.latest.netSentiment)}.`;
-      document.getElementById('takeaway-text').textContent = `${say('RSP', R)} ${say('VOO', V)}`;
+      document.getElementById('takeaway-text').textContent = live.map(n => {
+        const d = MODE_CONFIG[n].data;
+        return `${n} is ${d.posture} (CTI ${signed(d.cti, 0)}) with net sentiment ${signed(d.latest.netSentiment)}.`;
+      }).join(' ');
     }
 
     // Automatically load live market_data.json generated by GitHub Actions
@@ -649,12 +667,11 @@
         if (!payload.RSP || !payload.VOO) throw new Error('incomplete data');
 
         // Replace baseline dates and datasets with live daily arrays
-        ALL_DATES.length = 0;
-        ALL_DATES.push(...payload.RSP.dates);
 
-        ['RSP', 'VOO'].forEach(mode => {
+        ['RSP', 'VOO', 'QQQ'].filter(mode => payload[mode]).forEach(mode => {
           const d = payload[mode];
           DATASETS[mode] = {
+            dates: d.dates,
             prices: d.prices,
             longs: d.longs,
             avoids: d.avoids,
@@ -698,10 +715,10 @@
         const asOfDate = payload.RSP.asOf;
         document.getElementById('header-date-badge').textContent = `Live · ${asOfDate}`;
         document.getElementById('header-subtitle').textContent = `Auto-updated from market_data.json (${asOfDate} Close)`;
-        document.getElementById('card-bench-date').textContent = `${asOfDate} Close`;
         document.getElementById('table-asof').textContent = `As of ${asOfDate} Close`;
 
         document.title = `Market Indicators & Opinion Ratio — ${asOfDate}`;
+        document.getElementById('btn-qqq').disabled = !payload.QQQ;
         renderComparison();
         setMode(currentMode);
       } catch (err) {
