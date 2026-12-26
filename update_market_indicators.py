@@ -231,6 +231,17 @@ def main():
     closes = raw["Close"] if isinstance(raw.columns, pd.MultiIndex) else raw
     closes = closes.dropna(how="all")
 
+    # Yahoo downloads occasionally drop a ticker; fetch any empty ones again, one at a time.
+    empty = [c for c in all_symbols if c not in closes.columns or closes[c].isna().all()]
+    for symbol in empty:
+        try:
+            history = yf.Ticker(symbol).history(start=start_date, auto_adjust=True)["Close"]
+            history.index = history.index.tz_localize(None).normalize()
+            closes[symbol] = history.reindex(closes.index)
+            print(f"Retried {symbol}: {int(closes[symbol].notna().sum())} days")
+        except Exception as exc:
+            print(f"::warning::No price history for {symbol}: {exc}")
+
     rsp_price = closes["RSP"].dropna()
     voo_price = closes["VOO"].dropna()
     stock_closes = closes[[c for c in universe if c in closes.columns]].ffill(limit=3)
