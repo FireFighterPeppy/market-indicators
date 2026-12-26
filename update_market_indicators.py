@@ -57,8 +57,8 @@ def get_market_cap_weights(tickers: list[str]) -> pd.Series:
         # The fetch date is stored inside the file: a git checkout resets file times.
         old_caps = cached.get("caps", cached)
         fetched = cached.get("fetched")
-        missing = set(tickers) - set(old_caps)
-        if fetched and len(old_caps) > 450 and len(missing) <= 5:
+        new_names = set(tickers) - set(cached.get("requested", old_caps))
+        if fetched and len(old_caps) > 450 and not new_names:
             age = datetime.now() - datetime.strptime(fetched, "%Y-%m-%d")
             if age < timedelta(days=WEIGHTS_CACHE_TTL_DAYS):
                 print(f"Loaded {len(old_caps)} cached market-cap weights from {fetched}.")
@@ -87,38 +87,24 @@ def get_market_cap_weights(tickers: list[str]) -> pd.Series:
         return normalize_weights(old_caps)
 
     with open(WEIGHTS_CACHE_FILE, "w", encoding="utf-8") as f:
-        json.dump({"fetched": datetime.now().strftime("%Y-%m-%d"), "caps": caps}, f)
+        json.dump({"fetched": datetime.now().strftime("%Y-%m-%d"),
+                   "requested": sorted(tickers), "caps": caps}, f)
 
     print(f"Fetched market caps for {len(caps)}/{len(tickers)} tickers.")
     return normalize_weights(caps)
 
 
-# Backup member list, copied from Yahoo Finance's ^NDX components page
-# (based on QQQ holdings as of 9/30/2026). Used only if the live list fails.
-NASDAQ100_BACKUP = """
-AAPL MSFT NVDA AVGO MU AMD CSCO ASML PLTR PANW INTC TXN CRWD AMAT SHOP LRCX ARM KLAC QCOM ADI
-FTNT MRVL STX WDC ADP SNDK ADBE SNPS CDNS INTU DDOG MPWR NXPI LITE ROP PAYX WDAY MCHP ALAB TER CRWV MSTR
-GOOGL GOOG META NFLX TMUS APP CMCSA TTWO AMZN TSLA PDD SBUX BKNG ABNB MAR MELI DASH ORLY ROST SPCX CSX
-CTAS HON FAST PCAR HONA FER TRI WMT COST PEP MNST MDLZ CCEP KDP AMGN GILD ISRG VRTX REGN IDXX GEHC CEG
-AEP XEL EXC LIN FANG BKR PYPL
+# Nasdaq-100 members effective December 21, 2026. No free source that the
+# daily job can reach provides this list, so it is saved here. Update it after
+# each December reconstitution (and any mid-year swap). Prices stay live.
+NASDAQ100_AS_OF = "2026-12-21"
+NASDAQ100_TICKERS = """
+AAPL ABNB ADBE ADI ADP ADSK AEP ALAB AMAT AMD AMGN AMZN ANT APP ARM ASML AVGO AXON BKNG BKR CCEP CDNS CEG
+CMCSA COST CPRT CRWD CSCO CSX CTAS DASH DDOG EXC FANG FAST FER FTNT GEHC GILD GM GOOG GOOGL HLT HON HONA IDXX
+INTC INTU ISRG KDP KLAC KMB LIN LITE LRCX MAR MDLN MDLZ MELI META MNST MPWR MRNA MRVL MSFT MSTR MU NBIS NFLX
+NVDA NXPI ORLY PANW PAYX PCAR PDD PEP PLTR PYPL QCOM REGN RKLB ROP ROST SBUX SHOP SNDK SNPS SPCX STX TER TMUS
+TRI TSLA TTWO TXN VRTX WDAY WDC WMT XEL
 """.split()
-
-
-def get_nasdaq100_tickers() -> list[str]:
-    """Current Nasdaq-100 members from stockanalysis.com, else the saved backup."""
-    try:
-        resp = requests.get("https://stockanalysis.com/list/nasdaq-100-stocks/",
-                            headers={"User-Agent": "Mozilla/5.0"}, timeout=20)
-        resp.raise_for_status()
-        for table in pd.read_html(StringIO(resp.text)):
-            if "Symbol" in table.columns and 90 <= len(table) <= 115:
-                tickers = table["Symbol"].astype(str).str.strip()
-                print(f"Nasdaq-100 list from stockanalysis.com: {len(table)} tickers")
-                return sorted({t.replace(".", "-") for t in tickers})
-        raise ValueError("table not found")
-    except Exception as exc:
-        print(f"::warning::Live Nasdaq-100 list unavailable ({exc}); using the saved Yahoo list.")
-        return sorted(NASDAQ100_BACKUP)
 
 
 def compute_rsi(close_df: pd.DataFrame, period: int = 14) -> pd.DataFrame:
@@ -225,11 +211,8 @@ def build_dataset(
 def main():
     t0 = time.time()
     tickers = get_sp500_tickers()
-    try:
-        ndx = get_nasdaq100_tickers()
-    except Exception as exc:
-        print(f"WARNING: Nasdaq-100 list unavailable: {exc}")
-        ndx = []
+    ndx = sorted(NASDAQ100_TICKERS)
+    print(f"Nasdaq-100 member list as of {NASDAQ100_AS_OF}: {len(ndx)} tickers")
     universe = sorted(set(tickers) | set(ndx))
     all_symbols = universe + ["RSP", "VOO", "QQQ"]
 
