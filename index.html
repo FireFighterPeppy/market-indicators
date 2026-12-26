@@ -339,7 +339,7 @@
     const MODE_CONFIG = {
       RSP: { badge: 'Universe: S&P 500 Equal-Weight (RSP)', benchLabel: 'RSP Close', legendBenchmark: 'S&P 500 equal weight (RSP)' },
       VOO: { badge: 'Universe: S&P 500 Cap-Weighted (VOO)', benchLabel: 'VOO Close', legendBenchmark: 'S&P 500 cap weight (VOO)' },
-      QQQ: { badge: 'Universe: Nasdaq-100, weighted by market cap (QQQ)', benchLabel: 'QQQ Close', legendBenchmark: 'Nasdaq-100 (QQQ)' }
+      QQQ: { badge: 'Universe: Nasdaq-100, Invesco QQQ weights', benchLabel: 'QQQ Close', legendBenchmark: 'Nasdaq-100 (QQQ)' }
     };
     const DATASETS = {};
 
@@ -582,7 +582,8 @@
       document.getElementById('btn-voo').setAttribute('aria-selected', mode === 'VOO');
 
       // Update cards
-      document.getElementById('mode-badge').textContent = cfg.badge;
+      const held = cfg.data.holdings;
+      document.getElementById('mode-badge').textContent = held ? `${cfg.badge} · holdings as of ${held.asOf}` : cfg.badge;
       document.getElementById('card-posture-value').textContent = cfg.posture;
       const subBadge = document.getElementById('card-posture-subbadge');
       subBadge.textContent = cfg.postureSub;
@@ -693,7 +694,7 @@
           cfg.postureSince = `Since ${d.postureSince}`;
           cfg.cti = d.cti > 0 ? `+${d.cti}` : `${d.cti}`;
           cfg.ctiColor = d.cti >= 2 ? 'text-emerald-600' : d.cti <= -2 ? 'text-red-600' : 'text-slate-800';
-          cfg.ctiDelta = `Live · ${d.asOf}`;
+          cfg.ctiDelta = `Close of ${d.asOf}`;
           cfg.ctiSince = `Since ${d.ctiSince}`;
           cfg.benchPrice = `$${lat.price.toFixed(2)}`;
           cfg.benchChg = `${pctChg >= 0 ? '+' : ''}${pctChg.toFixed(2)}%`;
@@ -713,7 +714,7 @@
         });
 
         const asOfDate = payload.RSP.asOf;
-        document.getElementById('header-date-badge').textContent = `Live · ${asOfDate}`;
+        document.getElementById('header-date-badge').textContent = `Close of ${asOfDate}`;
         document.getElementById('header-subtitle').textContent = `Auto-updated from market_data.json (${asOfDate} Close)`;
         document.getElementById('table-asof').textContent = `As of ${asOfDate} Close`;
 

@@ -97,14 +97,50 @@ def get_market_cap_weights(tickers: list[str]) -> pd.Series:
 # Nasdaq-100 members effective December 21, 2026. No free source that the
 # daily job can reach provides this list, so it is saved here. Update it after
 # each December reconstitution (and any mid-year swap). Prices stay live.
-NASDAQ100_AS_OF = "2026-12-21"
-NASDAQ100_TICKERS = """
-AAPL ABNB ADBE ADI ADP ADSK AEP ALAB AMAT AMD AMGN AMZN ANT APP ARM ASML AVGO AXON BKNG BKR CCEP CDNS CEG
-CMCSA COST CPRT CRWD CSCO CSX CTAS DASH DDOG EXC FANG FAST FER FTNT GEHC GILD GM GOOG GOOGL HLT HON HONA IDXX
-INTC INTU ISRG KDP KLAC KMB LIN LITE LRCX MAR MDLN MDLZ MELI META MNST MPWR MRNA MRVL MSFT MSTR MU NBIS NFLX
-NVDA NXPI ORLY PANW PAYX PCAR PDD PEP PLTR PYPL QCOM REGN RKLB ROP ROST SBUX SHOP SNDK SNPS SPCX STX TER TMUS
-TRI TSLA TTWO TXN VRTX WDAY WDC WMT XEL
-""".split()
+# QQQ / QQQM holdings and weights, straight from Invesco (the fund owner).
+# If Invesco cannot be reached, qqq_holdings.csv is used instead. To refresh that
+# file, download "Complete Holdings" from Invesco and upload it with the same name.
+INVESCO_URL = ("https://dng-api.invesco.com/cache/v1/accounts/en_US/shareclasses/QQQ/"
+               "holdings/fund?idType=ticker&interval=monthly&productType=ETF")
+HOLDINGS_FILE = "qqq_holdings.csv"
+
+
+def holdings_to_weights(rows) -> pd.Series:
+    """Keep the stocks (drop cash and futures) from (ticker, type, percent) rows."""
+    weights = {}
+    for ticker, kind, percent in rows:
+        kind = str(kind)
+        if "Stock" in kind or "Depository" in kind:
+            weights[str(ticker).strip().replace(".", "-")] = float(str(percent).strip(" %"))
+    total = sum(weights.values())
+    if len(weights) < 95 or not 90 <= total <= 105:
+        raise ValueError(f"holdings list looks wrong: {len(weights)} stocks, {total:.1f}% of fund")
+    return pd.Series(weights)
+
+
+def get_qqq_holdings():
+    """Return (weights, as-of date, source), or (None, None, None) if unavailable."""
+    try:
+        res = requests.get(INVESCO_URL, headers={"User-Agent": "Mozilla/5.0"}, timeout=30)
+        res.raise_for_status()
+        data = res.json()
+        weights = holdings_to_weights(
+            (h.get("ticker"), h.get("securityTypeName"), h.get("percentageOfTotalNetAssets"))
+            for h in data["holdings"])
+        return weights, data.get("effectiveBusinessDate") or data["effectiveDate"], "Invesco website"
+    except Exception as exc:
+        print(f"::warning::Invesco feed not available, using {HOLDINGS_FILE}: {exc}")
+    try:
+        with open(HOLDINGS_FILE, encoding="utf-8-sig") as f:
+            text = f.read()
+        table = pd.read_csv(StringIO(text), comment="#", thousands=",")
+        weights = holdings_to_weights(
+            zip(table["Ticker"], table["Class of shares"], table["% TNA"]))
+        found = re.search(r"as of (\d{4}-\d{2}-\d{2})", text)
+        return weights, found.group(1) if found else "unknown date", "saved Invesco file"
+    except Exception as exc:
+        print(f"::warning::{HOLDINGS_FILE} could not be read: {exc}")
+    return None, None, None
 
 
 def compute_rsi(close_df: pd.DataFrame, period: int = 14) -> pd.DataFrame:
@@ -211,8 +247,10 @@ def build_dataset(
 def main():
     t0 = time.time()
     tickers = get_sp500_tickers()
-    ndx = sorted(NASDAQ100_TICKERS)
-    print(f"Nasdaq-100 member list as of {NASDAQ100_AS_OF}: {len(ndx)} tickers")
+    qqq_weights, qqq_as_of, qqq_source = get_qqq_holdings()
+    ndx = sorted(qqq_weights.index) if qqq_weights is not None else []
+    if ndx:
+        print(f"QQQ holdings from {qqq_source} as of {qqq_as_of}: {len(ndx)} stocks")
     universe = sorted(set(tickers) | set(ndx))
     all_symbols = universe + ["RSP", "VOO", "QQQ"]
 
@@ -266,9 +304,9 @@ def main():
     # 3. Cap-weighted breadth for any list of members
     weights = get_market_cap_weights(list(stock_closes.columns))
 
-    def cap_weighted(members):
-        common = [c for c in members if c in stock_closes.columns and c in weights.index]
-        w = weights.reindex(common)
+    def cap_weighted(members, member_weights):
+        common = [c for c in members if c in stock_closes.columns and c in member_weights.index]
+        w = member_weights.reindex(common)
         # Renormalize daily weights across only valid stocks that day
         total = valid_mask[common].astype(float).mul(w, axis=1).sum(axis=1).replace(0, np.nan)
         longs = (is_long[common] & valid_mask[common]).astype(float).mul(w, axis=1).sum(axis=1) / total * 100.0
@@ -276,7 +314,7 @@ def main():
         return longs, avoids
 
     # 4. Build the payloads
-    voo_longs, voo_avoids = cap_weighted(sp500)
+    voo_longs, voo_avoids = cap_weighted(sp500, weights)
     payload = {
         "generatedAt": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "RSP": build_dataset("RSP", rsp_price, rsp_longs, rsp_avoids),
@@ -285,12 +323,12 @@ def main():
 
     # QQQ must never stop RSP and VOO from updating.
     try:
-        covered = [c for c in ndx if c in stock_closes.columns and c in weights.index
-                   and valid_mask[c].iloc[-1]]
+        covered = [c for c in ndx if c in stock_closes.columns and valid_mask[c].iloc[-1]]
         if len(covered) < 90:
             raise ValueError(f"only {len(covered)} Nasdaq-100 stocks have data")
-        qqq_longs, qqq_avoids = cap_weighted(ndx)
+        qqq_longs, qqq_avoids = cap_weighted(ndx, qqq_weights)
         payload["QQQ"] = build_dataset("QQQ", closes["QQQ"].dropna(), qqq_longs, qqq_avoids)
+        payload["QQQ"]["holdings"] = {"asOf": qqq_as_of, "source": qqq_source}
         print(f"Nasdaq-100 coverage: {len(covered)}/{len(ndx)}")
     except Exception as exc:
         print(f"::warning::QQQ not updated: {exc}")
