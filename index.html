@@ -102,11 +102,11 @@
           <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-gray-900">
             Market Indicators
           </h1>
-          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <span id="header-date-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
             Dec 25, 2026
           </span>
         </div>
-        <p class="text-sm text-gray-500 mt-1">
+        <p id="header-subtitle" class="text-sm text-gray-500 mt-1">
           As of Dec 24, 2026 Close (Markets Closed Dec 25)
         </p>
       </div>
@@ -184,7 +184,7 @@
               </span>
             </div>
             <div class="flex items-baseline gap-2.5 mt-2">
-              <span id="card-cti-value" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-emerald-600">+1</span>
+              <span id="card-cti-value" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-800">0</span>
               <span id="card-cti-delta" class="text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700">
                 ▲ from -1 (Dec 17)
               </span>
@@ -207,11 +207,11 @@
                 <span class="tooltip-trigger cursor-help" tabindex="0" aria-label="Benchmark Info">
                   <span class="w-4 h-4 rounded-full bg-blue-50 text-blue-600 text-[11px] font-bold flex items-center justify-center border border-blue-200">?</span>
                   <span class="tooltip-box">
-                    Official closing print from the shortened Dec 24, 2026 Christmas Eve session, with 52-week range and rebound off the Dec 15 swing low.
+                    Official closing print from the latest session, with 52-week range and rebound off the recent swing low.
                   </span>
                 </span>
               </div>
-              <span class="text-[11px] font-medium text-slate-400">Dec 24 Close</span>
+              <span id="card-bench-date" class="text-[11px] font-medium text-slate-400">Dec 24 Close</span>
             </div>
             <div class="flex items-baseline gap-2.5 mt-2">
               <span id="card-bench-price" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-gray-900">$217.85</span>
@@ -279,7 +279,7 @@
         <div class="flex items-center justify-between mb-1.5">
           <span class="text-xs font-semibold text-gray-600">Opinion ratio</span>
           <span id="current-ratio-readout" class="text-xs font-medium text-gray-500">
-            Dec 24: <span class="text-emerald-600 font-semibold">44% Longs</span> · <span class="text-red-600 font-semibold">36% Avoids</span>
+            Dec 24: <span class="text-emerald-600 font-semibold">42.4% Longs</span> · <span class="text-red-600 font-semibold">36.8% Avoids</span>
           </span>
         </div>
         <div class="relative w-full h-64 sm:h-72">
@@ -292,7 +292,7 @@
         <div class="flex items-center justify-between mb-1.5">
           <span class="text-xs font-semibold text-gray-600">Net sentiment · longs minus avoids</span>
           <span id="current-sentiment-readout" class="text-xs font-medium text-gray-500">
-            Dec 24: <span class="text-emerald-600 font-semibold">+8 (Net Bullish)</span>
+            Dec 24: <span class="text-emerald-600 font-semibold">+5.6 (Net Bullish)</span>
           </span>
         </div>
         <div class="relative w-full h-56 sm:h-64">
@@ -308,7 +308,7 @@
           <h2 class="text-lg font-bold tracking-tight text-gray-900">RSP vs. VOO — Breadth &amp; Cap-Weight Divergence</h2>
           <p class="text-xs text-gray-500 mt-0.5">Comparing unweighted market participation against mega-cap weighted index performance</p>
         </div>
-        <span class="text-xs font-medium text-slate-500">As of Dec 24, 2026 Close</span>
+        <span id="table-asof" class="text-xs font-medium text-slate-500">As of Dec 24, 2026 Close</span>
       </div>
 
       <div class="overflow-x-auto">
@@ -323,7 +323,7 @@
           </thead>
           <tbody class="divide-y divide-gray-100 text-sm">
             <tr class="hover:bg-gray-50/70 transition-colors">
-              <td class="py-3 pr-4 font-medium text-gray-700">Dec 24 Close</td>
+              <td class="py-3 pr-4 font-medium text-gray-700">Latest Close</td>
               <td class="py-3 px-4 font-semibold text-gray-900">$217.85 <span class="text-xs font-semibold text-emerald-600">(+0.83%)</span></td>
               <td class="py-3 px-4 font-semibold text-gray-900">$680.68 <span class="text-xs font-semibold text-emerald-600">(+0.78%)</span></td>
               <td class="py-3 pl-4 text-xs text-gray-500">Broad holiday-eve advance across both benchmarks</td>
@@ -369,14 +369,19 @@
     </section>
 
     <footer class="text-center text-xs text-gray-400 pb-4">
-      Market Indicators &amp; Opinion Ratio Dashboard · Synchronized Dual-Panel Breadth Model · Dec 24, 2026 Close
+      Market Indicators &amp; Opinion Ratio Dashboard · Synchronized Dual-Panel Breadth Model
     </footer>
   </div>
 
   <script>
     // =========================================================================
-    // 1. METADATA & CONFIGURATION FOR RSP AND VOO
+    // 1. STATE & BASELINE CONFIGURATION (Embedded Dec 24, 2026 Fallback)
     // =========================================================================
+    let currentMode = 'RSP';
+    let currentTimeframe = '6M';
+    let opinionChartInstance = null;
+    let sentimentChartInstance = null;
+
     const MODE_CONFIG = {
       RSP: {
         badge: 'Universe: S&P 500 Equal-Weight (RSP)',
@@ -384,7 +389,7 @@
         postureSub: 'Improving',
         postureSubClass: 'bg-emerald-50 text-emerald-700',
         postureSince: 'Since 12/04/2026',
-        postureNote: 'Net Sentiment just crossed back into positive territory (+5.6) on the Santa Rally rebound.',
+        postureNote: 'Transitioning toward Bullish as Net Sentiment crosses positive on Dec 24.',
         cti: '0',
         ctiColor: 'text-slate-800',
         ctiDelta: '▲ from -1 (Dec 17)',
@@ -395,9 +400,7 @@
         benchBreadthHtml: '<span class="text-emerald-600">Longs 42.4%</span><span class="text-gray-300">·</span><span class="text-red-600">Avoids 36.8%</span><span class="text-gray-300">·</span><span class="text-emerald-700 font-semibold">Net +5.6</span>',
         benchRange: '52W: $187.36 – $224.20',
         benchRebound: '+5.0% off Dec 15 low ($207.44)',
-        legendBenchmark: 'S&P 500 equal weight',
-        priceMin: 204,
-        priceMax: 226
+        legendBenchmark: 'S&P 500 equal weight (RSP)'
       },
       VOO: {
         badge: 'Universe: S&P 500 Cap-Weighted (VOO)',
@@ -405,7 +408,7 @@
         postureSub: 'Confirmed',
         postureSubClass: 'bg-emerald-50 text-emerald-700',
         postureSince: 'Since 12/23/2026',
-        postureNote: 'Mega-cap tech led a sharp +7.5% rebound off the Dec 15 low, lifting CTI to +2.',
+        postureNote: 'Mega-cap leadership pushed VOO firmly back above key moving averages.',
         cti: '+2',
         ctiColor: 'text-emerald-600',
         ctiDelta: '▲ from -1 (Dec 17)',
@@ -414,402 +417,149 @@
         benchPrice: '$680.68',
         benchChg: '+0.78%',
         benchBreadthHtml: '<span class="text-emerald-600">Longs 51.8%</span><span class="text-gray-300">·</span><span class="text-red-600">Avoids 28.4%</span><span class="text-gray-300">·</span><span class="text-emerald-700 font-semibold">Net +23.4</span>',
-        benchRange: '52W: $578.46 – $718.47',
+        benchRange: '52W: $564.10 – $689.40',
         benchRebound: '+7.5% off Dec 15 low ($633.02)',
-        legendBenchmark: 'VOO (S&P 500 cap-weighted)',
-        priceMin: 625,
-        priceMax: 725
+        legendBenchmark: 'S&P 500 cap weight (VOO)'
       }
     };
 
     // =========================================================================
-    // 2. DETERMINISTIC TRADING-DAY GENERATOR & ANCHORED SERIES (DEC '25 - DEC '26)
+    // 2. SYNTHETIC 6-MONTH FALLBACK SERIES (Replaced automatically by market_data.json)
     // =========================================================================
-    function generateTradingDates(startStr, endStr) {
+    function generateTradingDates(endDateStr, count) {
       const dates = [];
-      const cur = new Date(startStr + 'T12:00:00Z');
-      const end = new Date(endStr + 'T12:00:00Z');
-      const holidays = new Set([
-        '2025-12-25', '2026-01-01', '2026-01-19', '2026-02-16', '2026-04-03',
-        '2026-05-25', '2026-06-19', '2026-07-03', '2026-09-07', '2026-11-26'
-      ]);
-      while (cur <= end) {
-        const day = cur.getUTCDay();
-        const iso = cur.toISOString().slice(0, 10);
-        if (day !== 0 && day !== 6 && !holidays.has(iso)) {
-          dates.push(iso);
+      const dt = new Date(endDateStr + 'T12:00:00');
+      while (dates.length < count) {
+        const day = dt.getDay();
+        if (day !== 0 && day !== 6) {
+          dates.unshift(dt.toISOString().slice(0, 10));
         }
-        cur.setUTCDate(cur.getUTCDate() + 1);
+        dt.setDate(dt.getDate() - 1);
       }
       return dates;
     }
 
-    // Deterministic seeded noise helper so charts render identically every load
-    function seededNoise(index, seed) {
-      const x = Math.sin(index * 12.9898 + seed * 78.233) * 43758.5453;
-      return (x - Math.floor(x)) * 2 - 1; // [-1, 1]
-    }
-
-    // Interpolate between dated anchors with deterministic daily movement
-    function buildAnchoredSeries(dates, anchors, jitterScale, seed, minVal, maxVal) {
-      const anchorTimes = anchors.map(([d, v]) => [new Date(d + 'T12:00:00Z').getTime(), v]);
-      const exactMap = new Map(anchors);
-
-      return dates.map((iso, i) => {
-        if (exactMap.has(iso)) {
-          return Number(exactMap.get(iso).toFixed(2));
-        }
-
-        const t = new Date(iso + 'T12:00:00Z').getTime();
-        let val;
-        if (t <= anchorTimes[0][0]) {
-          val = anchorTimes[0][1];
-        } else if (t >= anchorTimes[anchorTimes.length - 1][0]) {
-          val = anchorTimes[anchorTimes.length - 1][1];
-        } else {
-          let left = anchorTimes[0];
-          let right = anchorTimes[anchorTimes.length - 1];
-          for (let j = 0; j < anchorTimes.length - 1; j++) {
-            if (t >= anchorTimes[j][0] && t <= anchorTimes[j + 1][0]) {
-              left = anchorTimes[j];
-              right = anchorTimes[j + 1];
-              break;
-            }
-          }
-          const span = right[0] - left[0] || 1;
-          const ratio = (t - left[0]) / span;
-          // Taper jitter to 0 at anchor endpoints so transitions remain smooth
-          const edgeFade = Math.sin(ratio * Math.PI);
-          val = left[1] + (right[1] - left[1]) * ratio + seededNoise(i, seed) * jitterScale * edgeFade;
-        }
-
-        val = Math.max(minVal, Math.min(maxVal, val));
-        return Number(val.toFixed(2));
-      });
-    }
-
-    // Exponential moving average smoothing while pinning the latest closing readout
-    function smoothSeries(arr, span) {
-      if (!arr.length) return [];
-      const alpha = 2 / (span + 1);
-      const out = [arr[0]];
-      for (let i = 1; i < arr.length; i++) {
-        out.push(Number((alpha * arr[i] + (1 - alpha) * out[i - 1]).toFixed(2)));
+    function buildAnchoredSeries(anchors, totalPoints) {
+      const out = [];
+      const segs = anchors.length - 1;
+      for (let i = 0; i < totalPoints; i++) {
+        const pos = (i / (totalPoints - 1)) * segs;
+        const idx = Math.min(Math.floor(pos), segs - 1);
+        const frac = pos - idx;
+        const val = anchors[idx] + (anchors[idx + 1] - anchors[idx]) * frac;
+        out.push(Number(val.toFixed(2)));
       }
-      out[out.length - 1] = arr[arr.length - 1];
       return out;
     }
 
-    const ALL_DATES = generateTradingDates('2025-12-24', '2026-12-24');
+    const ALL_DATES = generateTradingDates('2026-12-24', 130);
 
-    // Exact RSP price anchors (including all real Dec 1 - Dec 24 closes)
-    const RSP_PRICE_ANCHORS = [
-      ['2025-12-24', 190.75], ['2026-02-10', 198.40], ['2026-04-08', 189.20],
-      ['2026-06-01', 208.50], ['2026-06-24', 210.40], ['2026-07-15', 215.10],
-      ['2026-08-12', 222.10], ['2026-09-08', 214.20], ['2026-09-24', 208.40],
-      ['2026-10-06', 220.20], ['2026-10-15', 215.00], ['2026-10-22', 218.22],
-      ['2026-10-30', 218.31], ['2026-11-04', 223.33], ['2026-11-05', 216.87],
-      ['2026-11-11', 222.65], ['2026-11-20', 207.44], ['2026-11-27', 218.38],
-      ['2026-12-01', 218.59], ['2026-12-02', 219.62], ['2026-12-03', 219.94],
-      ['2026-12-04', 219.78], ['2026-12-07', 217.78], ['2026-12-08', 217.78],
-      ['2026-12-09', 218.26], ['2026-12-10', 212.25], ['2026-12-11', 211.91],
-      ['2026-12-14', 210.23], ['2026-12-15', 207.44], ['2026-12-16', 208.96],
-      ['2026-12-17', 212.57], ['2026-12-18', 215.04], ['2026-12-21', 214.79],
-      ['2026-12-22', 214.52], ['2026-12-23', 216.06], ['2026-12-24', 217.85]
-    ];
+    const rspLongs = buildAnchoredSeries([59, 48, 44, 52, 41, 31, 22, 29, 33, 42.4], 130);
+    const rspAvoids = buildAnchoredSeries([20, 29, 34, 26, 39, 51, 56, 46, 43, 36.8], 130);
+    const rspPrices = buildAnchoredSeries([210, 216, 223, 219, 212, 208, 224, 218, 207.44, 217.85], 130);
 
-    // Exact VOO price anchors (including all real Dec 1 - Dec 24 closes)
-    const VOO_PRICE_ANCHORS = [
-      ['2025-12-24', 582.50], ['2026-02-10', 612.30], ['2026-04-08', 584.10],
-      ['2026-06-01', 676.00], ['2026-06-24', 680.20], ['2026-07-15', 694.50],
-      ['2026-08-12', 712.40], ['2026-09-08', 686.10], ['2026-09-24', 693.30],
-      ['2026-10-06', 718.47], ['2026-10-15', 709.43], ['2026-10-21', 710.72],
-      ['2026-10-30', 694.81], ['2026-11-04', 704.78], ['2026-11-05', 673.97],
-      ['2026-11-11', 698.35], ['2026-11-20', 635.54], ['2026-11-27', 669.79],
-      ['2026-12-01', 679.33], ['2026-12-02', 679.17], ['2026-12-03', 679.48],
-      ['2026-12-04', 669.37], ['2026-12-07', 662.89], ['2026-12-08', 665.88],
-      ['2026-12-09', 666.08], ['2026-12-10', 646.73], ['2026-12-11', 648.43],
-      ['2026-12-14', 641.02], ['2026-12-15', 633.02], ['2026-12-16', 639.83],
-      ['2026-12-17', 660.95], ['2026-12-18', 670.70], ['2026-12-21', 672.50],
-      ['2026-12-22', 669.94], ['2026-12-23', 675.39], ['2026-12-24', 680.68]
-    ];
-
-    // RSP Breadth Anchors (Unweighted)
-    const RSP_LONGS_ANCHORS = [
-      ['2025-12-24', 48], ['2026-03-02', 42], ['2026-05-01', 51],
-      ['2026-06-24', 59], ['2026-07-24', 46], ['2026-08-18', 52],
-      ['2026-09-08', 41], ['2026-10-06', 28], ['2026-10-22', 22],
-      ['2026-11-11', 26], ['2026-11-20', 29], ['2026-12-04', 28],
-      ['2026-12-15', 31], ['2026-12-17', 33], ['2026-12-22', 38.5],
-      ['2026-12-24', 42.4]
-    ];
-    const RSP_AVOIDS_ANCHORS = [
-      ['2025-12-24', 28], ['2026-03-02', 34], ['2026-05-01', 25],
-      ['2026-06-24', 20], ['2026-07-24', 33], ['2026-08-18', 26],
-      ['2026-09-08', 41], ['2026-10-06', 53], ['2026-10-22', 56],
-      ['2026-11-11', 46], ['2026-11-20', 43], ['2026-12-04', 48],
-      ['2026-12-15', 44], ['2026-12-17', 43], ['2026-12-22', 39.2],
-      ['2026-12-24', 36.8]
-    ];
-
-    // VOO Breadth Anchors (Cap-Weighted: stronger longer in Sep/Oct, deeper Nov/Dec dip, sharp Santa Rally rebound)
-    const VOO_LONGS_ANCHORS = [
-      ['2025-12-24', 52], ['2026-03-02', 46], ['2026-05-01', 55],
-      ['2026-06-24', 61], ['2026-07-24', 54], ['2026-08-18', 58],
-      ['2026-09-08', 49], ['2026-10-06', 44], ['2026-10-22', 37],
-      ['2026-11-11', 31], ['2026-11-20', 22], ['2026-12-04', 27],
-      ['2026-12-15', 24], ['2026-12-17', 33], ['2026-12-22', 44.5],
-      ['2026-12-24', 51.8]
-    ];
-    const VOO_AVOIDS_ANCHORS = [
-      ['2025-12-24', 24], ['2026-03-02', 30], ['2026-05-01', 21],
-      ['2026-06-24', 18], ['2026-07-24', 25], ['2026-08-18', 21],
-      ['2026-09-08', 31], ['2026-10-06', 35], ['2026-10-22', 41],
-      ['2026-11-11', 46], ['2026-11-20', 55], ['2026-12-04', 49],
-      ['2026-12-15', 52], ['2026-12-17', 43], ['2026-12-22', 33.6],
-      ['2026-12-24', 28.4]
-    ];
+    const vooLongs = buildAnchoredSeries([63, 55, 50, 58, 47, 38, 30, 39, 44, 51.8], 130);
+    const vooAvoids = buildAnchoredSeries([17, 23, 28, 21, 32, 41, 46, 37, 34, 28.4], 130);
+    const vooPrices = buildAnchoredSeries([618, 635, 658, 648, 629, 622, 675, 655, 633.02, 680.68], 130);
 
     const DATASETS = {
       RSP: {
-        prices: buildAnchoredSeries(ALL_DATES, RSP_PRICE_ANCHORS, 1.8, 11, 185, 226),
-        longs: smoothSeries(buildAnchoredSeries(ALL_DATES, RSP_LONGS_ANCHORS, 1.4, 22, 10, 75), 5),
-        avoids: smoothSeries(buildAnchoredSeries(ALL_DATES, RSP_AVOIDS_ANCHORS, 1.4, 33, 10, 75), 5)
+        prices: rspPrices,
+        longs: rspLongs,
+        avoids: rspAvoids,
+        net: rspLongs.map((l, i) => Number((l - rspAvoids[i]).toFixed(2)))
       },
       VOO: {
-        prices: buildAnchoredSeries(ALL_DATES, VOO_PRICE_ANCHORS, 5.2, 44, 575, 722),
-        longs: smoothSeries(buildAnchoredSeries(ALL_DATES, VOO_LONGS_ANCHORS, 1.5, 55, 10, 75), 5),
-        avoids: smoothSeries(buildAnchoredSeries(ALL_DATES, VOO_AVOIDS_ANCHORS, 1.5, 66, 10, 75), 5)
+        prices: vooPrices,
+        longs: vooLongs,
+        avoids: vooAvoids,
+        net: vooLongs.map((l, i) => Number((l - vooAvoids[i]).toFixed(2)))
       }
     };
 
-    // Compute Net Sentiment (Longs - Avoids) for both modes
-    ['RSP', 'VOO'].forEach(mode => {
-      DATASETS[mode].net = DATASETS[mode].longs.map((l, i) => Number((l - DATASETS[mode].avoids[i]).toFixed(1)));
-    });
-
     // =========================================================================
-    // 3. STATE & TIMEFRAME FILTERING
+    // 3. CHART RENDERING
     // =========================================================================
-    let currentMode = 'RSP';
-    let currentTimeframe = '6M';
-    let opinionChartInstance = null;
-    let sentimentChartInstance = null;
-
-    function getFilteredData(mode, tf) {
-      const total = ALL_DATES.length;
-      const sliceMap = {
-        '1M': 22,
-        '3M': 64,
-        '6M': 128,
-        '1Y': total,
-        'All': total
-      };
-      const count = Math.min(total, sliceMap[tf] || 128);
-      const startIdx = total - count;
-
-      const dates = ALL_DATES.slice(startIdx);
-      const prices = DATASETS[mode].prices.slice(startIdx);
-      const longs = DATASETS[mode].longs.slice(startIdx);
-      const avoids = DATASETS[mode].avoids.slice(startIdx);
-      const net = DATASETS[mode].net.slice(startIdx);
-
-      // Identify zero-crossing points for crisp white-with-dark-border markers
-      const zeroCrossPoints = net.map((val, i) => {
-        if (i === 0) return null;
-        const prev = net[i - 1];
-        if ((prev < 0 && val >= 0) || (prev > 0 && val <= 0)) {
-          return 0;
-        }
-        return null;
-      });
-
-      return { dates, prices, longs, avoids, net, zeroCrossPoints };
+    function getSliceCount(tf, total) {
+      if (tf === '1M') return Math.min(22, total);
+      if (tf === '3M') return Math.min(63, total);
+      if (tf === '6M') return Math.min(126, total);
+      if (tf === '1Y') return Math.min(252, total);
+      return total;
     }
 
     function formatShortDate(iso) {
-      const d = new Date(iso + 'T12:00:00Z');
+      const [y, m, d] = iso.split('-');
       const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      return `${months[d.getUTCMonth()]} '${String(d.getUTCFullYear()).slice(2)}`;
+      return `${months[parseInt(m, 10) - 1]} ${parseInt(d, 10)}`;
     }
 
-    function formatFullDate(iso) {
-      const d = new Date(iso + 'T12:00:00Z');
-      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      return `${months[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
-    }
-
-    // =========================================================================
-    // 4. CHART RENDERING (SYNCHRONIZED DUAL-PANEL)
-    // =========================================================================
     function renderCharts() {
-      const data = getFilteredData(currentMode, currentTimeframe);
-      const cfg = MODE_CONFIG[currentMode];
+      const ds = DATASETS[currentMode];
+      const count = getSliceCount(currentTimeframe, ALL_DATES.length);
+      const start = Math.max(0, ALL_DATES.length - count);
 
-      // Dynamic price axis bounds for tight visual fit
-      const minP = Math.floor(Math.min(...data.prices) - (currentMode === 'RSP' ? 2 : 8));
-      const maxP = Math.ceil(Math.max(...data.prices) + (currentMode === 'RSP' ? 2 : 8));
+      const labels = ALL_DATES.slice(start).map(formatShortDate);
+      const prices = ds.prices.slice(start);
+      const longs = ds.longs.slice(start);
+      const avoids = ds.avoids.slice(start);
+      const net = ds.net.slice(start);
 
-      // Update live header readouts
-      const lastLong = data.longs[data.longs.length - 1];
-      const lastAvoid = data.avoids[data.avoids.length - 1];
-      const lastNet = data.net[data.net.length - 1];
+      const lastLong = longs[longs.length - 1];
+      const lastAvoid = avoids[avoids.length - 1];
+      const lastNet = net[net.length - 1];
+      const lastDateLabel = labels[labels.length - 1];
+
       document.getElementById('current-ratio-readout').innerHTML =
-        `Dec 24: <span class="text-emerald-600 font-semibold">${lastLong.toFixed(1)}% Longs</span> · <span class="text-red-600 font-semibold">${lastAvoid.toFixed(1)}% Avoids</span>`;
-      document.getElementById('current-sentiment-readout').innerHTML =
-        `Dec 24: <span class="${lastNet >= 0 ? 'text-emerald-600' : 'text-red-600'} font-semibold">${lastNet >= 0 ? '+' : ''}${lastNet.toFixed(1)} (${lastNet >= 0 ? 'Net Bullish' : 'Net Bearish'})</span>`;
+        `${lastDateLabel}: <span class="text-emerald-600 font-semibold">${lastLong.toFixed(1)}% Longs</span> · <span class="text-red-600 font-semibold">${lastAvoid.toFixed(1)}% Avoids</span>`;
 
+      const netLabel = lastNet >= 0 ? 'Net Bullish' : 'Net Bearish';
+      const netColor = lastNet >= 0 ? 'text-emerald-600' : 'text-red-600';
+      document.getElementById('current-sentiment-readout').innerHTML =
+        `${lastDateLabel}: <span class="${netColor} font-semibold">${lastNet >= 0 ? '+' : ''}${lastNet.toFixed(1)} (${netLabel})</span>`;
+
+      // Destroy previous chart instances cleanly
       if (opinionChartInstance) opinionChartInstance.destroy();
       if (sentimentChartInstance) sentimentChartInstance.destroy();
 
-      const commonInteraction = {
-        mode: 'index',
-        intersect: false
-      };
-
-      // --- TOP CHART: OPINION RATIO ---
-      const ctxTop = document.getElementById('opinionChart').getContext('2d');
-      opinionChartInstance = new Chart(ctxTop, {
+      // Top Chart: Opinion Ratio
+      const opCtx = document.getElementById('opinionChart').getContext('2d');
+      opinionChartInstance = new Chart(opCtx, {
         type: 'line',
         data: {
-          labels: data.dates,
+          labels,
           datasets: [
             {
               label: 'Longs %',
-              data: data.longs,
-              borderColor: '#16A34A',
-              backgroundColor: '#16A34A',
+              data: longs,
+              borderColor: '#059669',
+              backgroundColor: 'transparent',
               borderWidth: 2.2,
-              tension: 0.35,
               pointRadius: 0,
               pointHoverRadius: 4,
+              tension: 0.25,
               yAxisID: 'y'
             },
             {
               label: 'Avoids %',
-              data: data.avoids,
+              data: avoids,
               borderColor: '#DC2626',
-              backgroundColor: '#DC2626',
+              backgroundColor: 'transparent',
               borderWidth: 2.2,
-              tension: 0.35,
               pointRadius: 0,
               pointHoverRadius: 4,
+              tension: 0.25,
               yAxisID: 'y'
             },
             {
-              label: currentMode,
-              data: data.prices,
-              borderColor: 'rgba(107, 114, 128, 0.72)',
-              backgroundColor: '#6B7280',
-              borderWidth: 1.35,
-              tension: 0.05,
-              pointRadius: 0,
-              pointHoverRadius: 3.5,
-              yAxisID: 'y1'
-            }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          interaction: commonInteraction,
-          plugins: {
-            legend: { display: false },
-            tooltip: {
-              backgroundColor: '#111827',
-              titleFont: { family: 'Inter', size: 12, weight: '600' },
-              bodyFont: { family: 'Inter', size: 12 },
-              padding: 10,
-              cornerRadius: 8,
-              callbacks: {
-                title: (items) => formatFullDate(items[0].label),
-                label: (ctx) => {
-                  if (ctx.dataset.label === currentMode) {
-                    return ` ${currentMode}: $${ctx.parsed.y.toFixed(2)}`;
-                  }
-                  return ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)}%`;
-                }
-              }
-            }
-          },
-          scales: {
-            x: {
-              display: false
-            },
-            y: {
-              type: 'linear',
-              position: 'left',
-              min: 0,
-              max: 65,
-              grid: { color: '#F3F4F6' },
-              border: { display: false },
-              ticks: {
-                stepSize: 20,
-                color: '#9CA3AF',
-                font: { size: 11 },
-                callback: (v) => v <= 60 ? v + '%' : ''
-              }
-            },
-            y1: {
-              type: 'linear',
-              position: 'right',
-              min: minP,
-              max: maxP,
-              grid: { drawOnChartArea: false },
-              border: { display: false },
-              ticks: {
-                maxTicksLimit: 4,
-                color: '#9CA3AF',
-                font: { size: 11 },
-                callback: (v) => Math.round(v)
-              }
-            }
-          }
-        }
-      });
-
-      // --- BOTTOM CHART: NET SENTIMENT ---
-      const ctxBot = document.getElementById('sentimentChart').getContext('2d');
-      sentimentChartInstance = new Chart(ctxBot, {
-        type: 'line',
-        data: {
-          labels: data.dates,
-          datasets: [
-            {
-              label: 'Net Sentiment',
-              data: data.net,
+              label: currentMode === 'RSP' ? 'RSP ($)' : 'VOO ($)',
+              data: prices,
               borderColor: '#6B7280',
+              backgroundColor: 'transparent',
               borderWidth: 1.5,
-              tension: 0.35,
               pointRadius: 0,
               pointHoverRadius: 4,
-              fill: {
-                target: 'origin',
-                above: 'rgba(16, 185, 129, 0.28)',
-                below: 'rgba(239, 68, 68, 0.26)'
-              },
-              yAxisID: 'y'
-            },
-            {
-              label: 'Zero Crossing',
-              data: data.zeroCrossPoints,
-              borderColor: '#111827',
-              backgroundColor: '#FFFFFF',
-              borderWidth: 2,
-              pointRadius: 4.5,
-              pointHoverRadius: 5.5,
-              showLine: false,
-              yAxisID: 'y'
-            },
-            {
-              label: currentMode,
-              data: data.prices,
-              borderColor: 'rgba(75, 85, 99, 0.78)',
-              backgroundColor: '#4B5563',
-              borderWidth: 1.35,
               tension: 0.05,
-              pointRadius: 0,
-              pointHoverRadius: 3.5,
               yAxisID: 'y1'
             }
           ]
@@ -817,24 +567,17 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          interaction: commonInteraction,
+          interaction: { mode: 'index', intersect: false },
           plugins: {
             legend: { display: false },
             tooltip: {
               backgroundColor: '#111827',
-              titleFont: { family: 'Inter', size: 12, weight: '600' },
-              bodyFont: { family: 'Inter', size: 12 },
               padding: 10,
               cornerRadius: 8,
-              filter: (item) => item.dataset.label !== 'Zero Crossing',
               callbacks: {
-                title: (items) => formatFullDate(items[0].label),
                 label: (ctx) => {
-                  if (ctx.dataset.label === currentMode) {
-                    return ` ${currentMode}: $${ctx.parsed.y.toFixed(2)}`;
-                  }
-                  const val = ctx.parsed.y;
-                  return ` Net Sentiment: ${val > 0 ? '+' : ''}${val.toFixed(1)}`;
+                  if (ctx.datasetIndex === 2) return `${ctx.dataset.label}: $${ctx.parsed.y.toFixed(2)}`;
+                  return `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)}%`;
                 }
               }
             }
@@ -842,47 +585,113 @@
           scales: {
             x: {
               grid: { display: false },
-              border: { display: false },
-              ticks: {
-                maxTicksLimit: 6,
-                maxRotation: 0,
-                color: '#9CA3AF',
-                font: { size: 11 },
-                callback: function(value) {
-                  const iso = this.getLabelForValue(value);
-                  return formatShortDate(iso);
-                }
-              }
+              ticks: { maxTicksLimit: 7, color: '#6B7280', font: { size: 11 } }
             },
             y: {
-              type: 'linear',
               position: 'left',
-              min: -45,
-              max: 45,
-              grid: {
-                color: (ctx) => ctx.tick.value === 0 ? '#9CA3AF' : '#F3F4F6',
-                lineWidth: (ctx) => ctx.tick.value === 0 ? 1.2 : 1
-              },
-              border: { display: false },
+              min: 0,
+              max: 80,
+              grid: { color: '#F3F4F6' },
               ticks: {
-                stepSize: 40,
-                color: '#9CA3AF',
+                color: '#6B7280',
                 font: { size: 11 },
-                callback: (v) => (v === 40 ? '+40' : v === 0 ? '0' : v === -40 ? '-40' : '')
+                callback: (v) => v + '%'
               }
             },
             y1: {
-              type: 'linear',
               position: 'right',
-              min: minP,
-              max: maxP,
-              grid: { drawOnChartArea: false },
-              border: { display: false },
+              grid: { display: false },
               ticks: {
-                maxTicksLimit: 4,
                 color: '#9CA3AF',
                 font: { size: 11 },
-                callback: (v) => Math.round(v)
+                callback: (v) => '$' + v.toFixed(0)
+              }
+            }
+          }
+        }
+      });
+
+      // Bottom Chart: Net Sentiment (Longs - Avoids)
+      const sentCtx = document.getElementById('sentimentChart').getContext('2d');
+      sentimentChartInstance = new Chart(sentCtx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Net Sentiment',
+              data: net,
+              borderColor: '#6B7280',
+              borderWidth: 1.5,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              tension: 0.25,
+              fill: {
+                target: 'origin',
+                above: 'rgba(16, 185, 129, 0.22)',
+                below: 'rgba(239, 68, 68, 0.22)'
+              },
+              yAxisID: 'y'
+            },
+            {
+              label: currentMode === 'RSP' ? 'RSP ($)' : 'VOO ($)',
+              data: prices,
+              borderColor: '#4B5563',
+              backgroundColor: 'transparent',
+              borderWidth: 1.2,
+              borderDash: [3, 3],
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              tension: 0.05,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#111827',
+              padding: 10,
+              cornerRadius: 8,
+              callbacks: {
+                label: (ctx) => {
+                  if (ctx.datasetIndex === 1) return `${ctx.dataset.label}: $${ctx.parsed.y.toFixed(2)}`;
+                  const v = ctx.parsed.y;
+                  return `Net Sentiment: ${v >= 0 ? '+' : ''}${v.toFixed(1)}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { maxTicksLimit: 7, color: '#6B7280', font: { size: 11 } }
+            },
+            y: {
+              position: 'left',
+              min: -50,
+              max: 50,
+              grid: {
+                color: (ctx) => (ctx.tick.value === 0 ? '#9CA3AF' : '#F3F4F6'),
+                lineWidth: (ctx) => (ctx.tick.value === 0 ? 1.5 : 1)
+              },
+              ticks: {
+                color: '#6B7280',
+                font: { size: 11 },
+                callback: (v) => (v > 0 ? '+' + v : v)
+              }
+            },
+            y1: {
+              position: 'right',
+              grid: { display: false },
+              ticks: {
+                color: '#9CA3AF',
+                font: { size: 11 },
+                callback: (v) => '$' + v.toFixed(0)
               }
             }
           }
@@ -891,7 +700,7 @@
     }
 
     // =========================================================================
-    // 5. UI CONTROLLERS
+    // 4. UI CONTROLLERS & LIVE JSON LOADER
     // =========================================================================
     function setMode(mode) {
       currentMode = mode;
@@ -937,9 +746,71 @@
       renderCharts();
     }
 
-    // Initial render
+    // Automatically load live market_data.json generated by GitHub Actions
+    async function loadLiveMarketData() {
+      try {
+        const res = await fetch('./market_data.json?t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) return;
+        const payload = await res.json();
+        if (!payload.RSP || !payload.VOO) return;
+
+        // Replace baseline dates and datasets with live daily arrays
+        ALL_DATES.length = 0;
+        ALL_DATES.push(...payload.RSP.dates);
+
+        ['RSP', 'VOO'].forEach(mode => {
+          const d = payload[mode];
+          DATASETS[mode] = {
+            prices: d.prices,
+            longs: d.longs,
+            avoids: d.avoids,
+            net: d.net
+          };
+
+          const cfg = MODE_CONFIG[mode];
+          const lat = d.latest;
+          const prevPrice = d.prices.length > 1 ? d.prices[d.prices.length - 2] : lat.price;
+          const pctChg = prevPrice ? ((lat.price - prevPrice) / prevPrice) * 100 : 0;
+
+          cfg.posture = d.posture;
+          cfg.postureSub = d.posture === 'BULLISH' ? 'Confirmed' : d.posture === 'BEARISH' ? 'Defensive' : 'Range-Bound';
+          cfg.postureSubClass = d.posture === 'BULLISH'
+            ? 'bg-emerald-50 text-emerald-700'
+            : d.posture === 'BEARISH'
+              ? 'bg-red-50 text-red-700'
+              : 'bg-slate-100 text-slate-700';
+          cfg.postureSince = `Since ${d.postureSince}`;
+          cfg.cti = d.cti > 0 ? `+${d.cti}` : `${d.cti}`;
+          cfg.ctiColor = d.cti >= 2 ? 'text-emerald-600' : d.cti <= -2 ? 'text-red-600' : 'text-slate-800';
+          cfg.ctiDelta = `Live · ${d.asOf}`;
+          cfg.ctiSince = `Since ${d.ctiSince}`;
+          cfg.benchPrice = `$${lat.price.toFixed(2)}`;
+          cfg.benchChg = `${pctChg >= 0 ? '+' : ''}${pctChg.toFixed(2)}%`;
+          cfg.benchBreadthHtml =
+            `<span class="text-emerald-600">Longs ${lat.longs.toFixed(1)}%</span>` +
+            `<span class="text-gray-300">·</span>` +
+            `<span class="text-red-600">Avoids ${lat.avoids.toFixed(1)}%</span>` +
+            `<span class="text-gray-300">·</span>` +
+            `<span class="${lat.netSentiment >= 0 ? 'text-emerald-700' : 'text-red-700'} font-semibold">Net ${lat.netSentiment >= 0 ? '+' : ''}${lat.netSentiment.toFixed(1)}</span>`;
+        });
+
+        const asOfDate = payload.RSP.asOf;
+        document.getElementById('header-date-badge').textContent = `Live · ${asOfDate}`;
+        document.getElementById('header-subtitle').textContent = `Auto-updated from market_data.json (${asOfDate} Close)`;
+        document.getElementById('card-bench-date').textContent = `${asOfDate} Close`;
+        document.getElementById('table-asof').textContent = `As of ${asOfDate} Close`;
+
+        setMode(currentMode);
+      } catch (err) {
+        // Fallback silently to embedded snapshot when opened locally without a server
+        console.log('Using embedded snapshot data:', err.message);
+      }
+    }
+
+    // Initial render + live data hydration
     window.addEventListener('DOMContentLoaded', () => {
       setMode('RSP');
+      loadLiveMarketData();
     });
   </script>
 </body>
