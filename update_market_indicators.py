@@ -35,17 +35,33 @@ def get_sp500_tickers() -> list[str]:
     return sorted(list({t.replace(".", "-") for t in tickers}))
 
 
+# Companies with two listed share classes. Yahoo reports a company-level cap
+# for each listing, so each listing gets half to avoid counting it twice.
+DUAL_CLASS_PAIRS = [("GOOG", "GOOGL"), ("FOX", "FOXA"), ("NWS", "NWSA")]
+
+
+def normalize_weights(caps: dict) -> pd.Series:
+    s = pd.Series(caps, dtype=float)
+    for a, b in DUAL_CLASS_PAIRS:
+        if a in s.index and b in s.index:
+            s[[a, b]] = s[[a, b]] / 2
+    return s / s.sum()
+
+
 def get_market_cap_weights(tickers: list[str]) -> pd.Series:
     """Fetch and cache market caps for cap-weighted (VOO) breadth calculations."""
+    old_caps = {}
     if os.path.exists(WEIGHTS_CACHE_FILE):
-        mtime = datetime.fromtimestamp(os.path.getmtime(WEIGHTS_CACHE_FILE))
-        if datetime.now() - mtime < timedelta(days=WEIGHTS_CACHE_TTL_DAYS):
-            with open(WEIGHTS_CACHE_FILE, "r", encoding="utf-8") as f:
-                cached = json.load(f)
-            s = pd.Series(cached, dtype=float)
-            if len(s) > 450:
-                print(f"Loaded {len(s)} cached market-cap weights.")
-                return s / s.sum()
+        with open(WEIGHTS_CACHE_FILE, "r", encoding="utf-8") as f:
+            cached = json.load(f)
+        # The fetch date is stored inside the file: a git checkout resets file times.
+        old_caps = cached.get("caps", cached)
+        fetched = cached.get("fetched")
+        if fetched and len(old_caps) > 450:
+            age = datetime.now() - datetime.strptime(fetched, "%Y-%m-%d")
+            if age < timedelta(days=WEIGHTS_CACHE_TTL_DAYS):
+                print(f"Loaded {len(old_caps)} cached market-cap weights from {fetched}.")
+                return normalize_weights(old_caps)
 
     print("Fetching market-cap weights (cached for 7 days)...")
     caps = {}
@@ -64,12 +80,16 @@ def get_market_cap_weights(tickers: list[str]) -> pd.Series:
             if not np.isnan(cap):
                 caps[t] = cap
 
-    with open(WEIGHTS_CACHE_FILE, "w", encoding="utf-8") as f:
-        json.dump(caps, f)
+    # A partial download must not replace a good cache.
+    if len(caps) <= 450 and len(old_caps) > 450:
+        print(f"Only {len(caps)} caps returned; keeping the previous weights.")
+        return normalize_weights(old_caps)
 
-    s = pd.Series(caps, dtype=float)
-    print(f"Fetched market caps for {len(s)}/{len(tickers)} tickers.")
-    return s / s.sum()
+    with open(WEIGHTS_CACHE_FILE, "w", encoding="utf-8") as f:
+        json.dump({"fetched": datetime.now().strftime("%Y-%m-%d"), "caps": caps}, f)
+
+    print(f"Fetched market caps for {len(caps)}/{len(tickers)} tickers.")
+    return normalize_weights(caps)
 
 
 def compute_rsi(close_df: pd.DataFrame, period: int = 14) -> pd.DataFrame:
