@@ -2,8 +2,9 @@ name: Daily Market Indicators Update
 
 on:
   schedule:
-    # Runs at 21:30 UTC (4:30 PM EST / 5:30 PM EDT) Monday-Friday
-    - cron: '30 21 * * 1-5'
+    # Weekdays 21:47 UTC, plus a backup run at 23:17 UTC
+    - cron: '47 21 * * 1-5'
+    - cron: '17 23 * * 1-5'
   workflow_dispatch: # Lets you click a button to run it anytime
 
 permissions:
